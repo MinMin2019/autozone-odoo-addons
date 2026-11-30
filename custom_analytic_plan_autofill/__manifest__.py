@@ -1,6 +1,6 @@
 {
     "name": "Analytic Zone Auto-fill Branches",
-    "version": "18.0.1.3.0",
+    "version": "18.0.1.4.1",
     "category": "Autozone/Accounting",
     "author": "Autozone",
     "summary": "เลือกแผน (โซน) ในฟิลเตอร์การวิเคราะห์ของรายงานบัญชี "

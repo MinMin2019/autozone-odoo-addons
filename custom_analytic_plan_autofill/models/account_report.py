@@ -75,3 +75,40 @@ class AccountReport(models.AbstractModel):
             reordered.extend(h for j, h in enumerate(accounts) if j not in used)
             for i, header in zip(positions, reordered):
                 level[i] = header
+        self._az_add_analytic_total_column(options)
+
+    def _az_add_analytic_total_column(self, options):
+        """ เลือกสาขาจากช่อง Accounts (ไม่เลือกโซน) -> ไม่มีคอลัมน์ยอดรวม เพราะคอลัมน์ทั้งบริษัทถูกตัดทิ้งข้างบน
+        จึงเติมคอลัมน์ "รวม" หน้าสาขา = ผลรวมของสาขาที่เลือก (กรณีเลือกโซน คอลัมน์โซนเป็นยอดรวมอยู่แล้ว)
+
+        เงื่อนไข:
+        - สาขา >= 2 และไม่ได้เลือกโซน
+        - เลือกคร่อมแผนได้ (เช่น 1 BPA แผน Project + H.O. แผนงานบริหารส่วนกลาง) — รายการที่ติดทั้งสองแผน
+          โชว์ในทั้งสองคอลัมน์ และนับ 2 รอบในคอลัมน์รวมเหมือนกัน ยอดรวมจึง = ผลบวกคอลัมน์บนจอเสมอ
+          (v1.4.0 เคยกันกรณีนี้ไว้ ทำให้ 1 BPA + H.O. บน prod ไม่มีคอลัมน์รวม; local มีรายการติดหลายแผนแค่ 11/55,695)
+        - ไม่ได้เลือก Budget: โหมดงบประมาณ คอลัมน์ผลต่าง (custom_report_budget_variance) รวมยอดจาก
+          คอลัมน์สาขาเอง ถ้ามีคอลัมน์รวมด้วยจะนับซ้ำ
+        """
+        if any(budget.get("selected") for budget in options.get("budgets", [])):
+            return
+        for level in options.get("column_headers", []):
+            analytic = [
+                (i, header) for i, header in enumerate(level)
+                if (header.get("forced_options") or {}).get("analytic_groupby_option")
+            ]
+            if not analytic or any("analytic_plan_id" in h["forced_options"] for _i, h in analytic):
+                continue
+            account_ids = []
+            for _i, header in analytic:
+                account_ids.extend(header["forced_options"].get("analytic_accounts_list") or ())
+            if len(account_ids) < 2:
+                continue
+            lang = self.env.lang or ""
+            level.insert(analytic[0][0], {
+                "name": "รวม" if lang.startswith("th") else "Total",
+                "forced_options": {
+                    "analytic_groupby_option": True,
+                    "analytic_accounts_list": tuple(account_ids),
+                    "az_analytic_total": True,
+                },
+            })
