@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- มาตรฐาน Odoo: เมนู RFQ domain=[] จึงเห็น PO ที่ยืนยันแล้วปนด้วย
+         ส่วนเมนู Purchase Orders กรอง state in (purchase, done) อยู่แล้ว ไม่ต้องแก้ -->
+    <record id="purchase.purchase_rfq" model="ir.actions.act_window">
+        <field name="domain">[('state', 'in', ('draft', 'sent', 'to approve', 'cancel'))]</field>
+    </record>
+</odoo>
