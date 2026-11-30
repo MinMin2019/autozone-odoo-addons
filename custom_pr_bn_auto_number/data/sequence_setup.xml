@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ทุกครั้งที่ติดตั้ง/อัปเกรด: ตัวนับ PR / BN แยกรายเดือน + prefix ใช้เดือนของช่วงตัวนับ -->
+    <function model="vendor.payment.report" name="_az_setup_sequence"/>
+    <function model="customer.billing.note" name="_az_setup_sequence"/>
+</odoo>

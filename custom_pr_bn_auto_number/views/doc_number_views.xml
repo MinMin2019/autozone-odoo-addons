@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ช่องเลขที่: ระบบออกให้เองเสมอ แก้ไม่ได้ทุกสถานะ (ก่อนบันทึกจะแสดง New) -->
+    <record id="view_vendor_payment_report_form_az_auto_number" model="ir.ui.view">
+        <field name="name">vendor.payment.report.form.az.auto.number</field>
+        <field name="model">vendor.payment.report</field>
+        <field name="inherit_id" ref="custom_vendor_payment_report.view_vendor_payment_report_form"/>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('oe_title')]//field[@name='name']" position="attributes">
+                <attribute name="readonly">1</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_customer_billing_note_form_az_auto_number" model="ir.ui.view">
+        <field name="name">customer.billing.note.form.az.auto.number</field>
+        <field name="model">customer.billing.note</field>
+        <field name="inherit_id" ref="custom_billing_note.view_customer_billing_note_form"/>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('oe_title')]//field[@name='name']" position="attributes">
+                <attribute name="readonly">1</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>
