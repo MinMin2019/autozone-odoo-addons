@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_asset_check_report_wizard_form_xlsx" model="ir.ui.view">
+        <field name="name">az.asset.check.report.wizard.form.xlsx</field>
+        <field name="model">az.asset.check.report.wizard</field>
+        <field name="inherit_id" ref="custom_asset_tracking.view_asset_check_report_wizard_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//footer/button[@name='action_print']" position="after">
+                <button name="action_export_xlsx" string="Excel" type="object"
+                        class="btn-secondary" icon="fa-file-excel-o"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
