@@ -11,7 +11,7 @@
 * โหมด "แยกตำแหน่งในสาขา": เหมือนกันแต่ยึดที่ location แทน warehouse
 * มูลค่าต่อบรรทัด = จำนวน x ต้นทุน/หน่วย
   - ต้นทุน/หน่วย = ที่ Odoo บันทึกใน stock.valuation.layer ของ move นั้น (sum(value)/sum(quantity))
-  - ถ้า move ไม่มี layer (โอนระหว่างสาขา, สินค้าไม่ตีมูลค่า) ใช้ต้นทุนปัจจุบันของสินค้า (standard_price)
+  - ถ้า move ไม่มี layer (โอนระหว่างสาขา, สินค้าไม่ตีมูลค่า) ใช้ราคาทุน ณ วันที่ของ move (az.cost.at.date)
 * ยอดยกมา = ผลรวมสะสมของทุกบรรทัดก่อนวันเริ่ม, ยอดยกไป = ยกมา + รับ - จ่าย
 * รับ/จ่าย แตกเป็น 9 ประเภท (CATS_IN / CATS_OUT) ตาม usage ของ location ฝั่งตรงข้าม
   - ผลรวม 4 ช่องรับ = รับรวม, ผลรวม 5 ช่องจ่าย = จ่ายรวม เสมอ
@@ -338,9 +338,9 @@ class StockCardWizard(models.TransientModel):
 
         rows = self._fetch_rows(warehouses.ids, products.ids, end)
 
-        # ต้นทุนปัจจุบันของสินค้า (fallback เมื่อ move ไม่มี valuation layer)
+        # ราคาทุน ณ วันที่ของ move (fallback เมื่อ move ไม่มี valuation layer) — แก้ Cost แล้วเดือนเก่าไม่เปลี่ยน
         products = products.with_company(self.company_id)
-        std_cost = {p.id: p.standard_price or 0.0 for p in products}
+        cost_at = self.env["az.cost.at.date"].resolver(self.company_id, products.ids)
         prod_by_id = {p.id: p for p in products}
         prec = 6
 
@@ -363,7 +363,7 @@ class StockCardWizard(models.TransientModel):
                 keys_out = [r["src_wh"]] if (src_int and r["src_wh"] in wh_scope) else []
             cost = r["unit_cost"]
             if cost is None:
-                cost = std_cost.get(r["product_id"], 0.0)
+                cost = cost_at.cost(r["product_id"], r["date"])
             cost = abs(cost)
             qty = r["qty"] or 0.0
             for k in keys_in:
@@ -502,7 +502,7 @@ class StockCardWizard(models.TransientModel):
                     "closing_value": bal_val,
                     "unit_cost": (bal_val / bal_qty)
                     if not float_is_zero(bal_qty, precision_rounding=rounding)
-                    else std_cost.get(pid, 0.0),
+                    else cost_at.cost(pid, end),
                     "move_count": len(moves),
                 }
             )

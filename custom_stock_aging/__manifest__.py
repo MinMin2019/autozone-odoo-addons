@@ -1,6 +1,6 @@
 {
     "name": "Stock Aging (อายุสินค้าคงคลัง)",
-    "version": "18.0.1.0.2",
+    "version": "18.0.1.1.0",
     "category": "Autozone/Inventory",
     "author": "Autozone",
     "summary": "อายุสินค้าคงเหลือ ณ วันที่ แบ่งช่วง 0-30/31-60/61-90/91-180/181-365/เกิน 365 วัน ต่อสินค้าต่อสาขา + วันที่เคลื่อนไหวล่าสุด + PDF/Excel",
@@ -14,7 +14,7 @@
 * คอลัมน์รับเข้าล่าสุด / จ่ายออกล่าสุด / วันที่ไม่เคลื่อนไหว ใช้หา slow-moving ได้ทันที
 * มูลค่า = จำนวน x ต้นทุนที่บันทึกกับการรับเข้าครั้งนั้น (valuation layer) ถ้าไม่มีใช้ต้นทุนปัจจุบัน
     """,
-    "depends": ["stock", "stock_account", "autozone_report_fonts"],
+    "depends": ["custom_cost_at_date", "stock", "stock_account", "autozone_report_fonts"],
     "data": [
         "security/ir.model.access.csv",
         "report/stock_aging_report.xml",

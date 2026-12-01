@@ -1,6 +1,6 @@
 {
     "name": "Stock Matrix (สินค้า × สาขา)",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "category": "Autozone/Inventory",
     "author": "Autozone",
     "summary": "ตารางสินค้า × สาขา หน้าเดียว ณ วันที่: จำนวน/มูลค่า ทุกสาขาเรียงเป็นคอลัมน์ + รวมแถว/รวมคอลัมน์ + Excel/PDF",
@@ -13,7 +13,7 @@ Stock Matrix ตามมาตรฐาน ERP: มองภาพรวมว�
 * PDF แนวนอน แบ่งสาขาเป็นชุดละ 13 คอลัมน์
 * คอลัมน์เสริม: จำนวนสาขาที่มีของ, ยอดรวม, สาขาที่มีมากสุด/น้อยสุด
     """,
-    "depends": ["stock", "stock_account", "autozone_report_fonts"],
+    "depends": ["custom_cost_at_date", "stock", "stock_account", "autozone_report_fonts"],
     "data": [
         "security/ir.model.access.csv",
         "report/stock_matrix_report.xml",

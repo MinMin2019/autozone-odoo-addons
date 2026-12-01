@@ -2,7 +2,7 @@
 """อัตราหมุนเวียนสินค้า (Inventory Turnover / Days of Inventory)
 
 * เหตุการณ์จาก stock.move.line done (กติกาเดียวกับ Stock Card) ต่อ (สินค้า, สาขา)
-* มูลค่าต่อบรรทัด = จำนวน x ต้นทุน SVL ของ move (ถ้าไม่มีใช้ standard_price)
+* มูลค่าต่อบรรทัด = จำนวน x ต้นทุน SVL ของ move (ถ้าไม่มีใช้ราคาทุน ณ วันที่ของ move)
 * "ใช้ไป" (consumption) = จ่ายออกไป customer / production / internal(สาขาอื่น) / transit
   (คืนผู้ขายและปรับปรุงนับ = "จ่ายอื่น" ไม่นับเป็นการใช้)
 * avg_value: simple = (ยกมา + ยกไป)/2 ; monthly = เฉลี่ยของ ยกมา + ยอดสิ้นเดือนทุกเดือนในช่วง
@@ -165,7 +165,7 @@ class StockTurnoverWizard(models.TransientModel):
         end = self._to_utc(self.date_to + timedelta(days=1))
         rows = self._fetch_rows(warehouses.ids, products.ids, end)
         products = products.with_company(self.company_id)
-        std_cost = {p.id: p.standard_price or 0.0 for p in products}
+        cost_at = self.env["az.cost.at.date"].resolver(self.company_id, products.ids)
         prod_by_id = {p.id: p for p in products}
         wh_scope = set(warehouses.ids)
         wh_by_id = {w.id: w for w in warehouses}
@@ -189,7 +189,7 @@ class StockTurnoverWizard(models.TransientModel):
             qty = r["qty"] or 0.0
             cost = r["unit_cost"]
             if cost is None:
-                cost = std_cost.get(r["product_id"], 0.0)
+                cost = cost_at.cost(r["product_id"], r["date"])
             cost = abs(cost)
             pid = r["product_id"]
             is_use_out = r["dst_usage"] in CONSUME_USAGES

@@ -1,6 +1,6 @@
 {
     "name": "Negative Stock Report (สต็อกติดลบ)",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "category": "Autozone/Inventory",
     "author": "Autozone",
     "summary": "รายงานสต็อกติดลบ ณ วันที่: ติดลบเท่าไหร่ ตั้งแต่เมื่อไหร่ เพราะเอกสารไหน มีของกำลังเข้ามาแก้ไหม + โหมดประวัติรายการที่ทำให้ติดลบ",
@@ -13,7 +13,7 @@
   ใช้ดูว่ากระบวนการไหน (ส่งขาย / โอนออก / เบิกใช้) สร้างปัญหาบ่อย และใครทำ
 * list / pivot / graph + PDF + Excel
     """,
-    "depends": ["stock", "stock_account", "autozone_report_fonts"],
+    "depends": ["custom_cost_at_date", "stock", "stock_account", "autozone_report_fonts"],
     "data": [
         "security/ir.model.access.csv",
         "report/stock_negative_report.xml",

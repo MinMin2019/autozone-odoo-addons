@@ -154,7 +154,7 @@ class StockSlowMovingWizard(models.TransientModel):
         all_whs |= warehouses
         rows = self._fetch_rows(all_whs.ids, products.ids, end)
         products = products.with_company(self.company_id)
-        std_cost = {p.id: p.standard_price or 0.0 for p in products}
+        cost_at = self.env["az.cost.at.date"].resolver(self.company_id, products.ids)
         prod_by_id = {p.id: p for p in products}
         wh_scope = set(warehouses.ids)
         wh_all = set(all_whs.ids)
@@ -237,7 +237,7 @@ class StockSlowMovingWizard(models.TransientModel):
             bal = d["bal"]
             if bal <= rounding / 2:
                 continue  # ไม่มีของ (หรือติดลบ) ไม่ใช่เรื่องของรายงานนี้
-            cost = std_cost.get(pid, 0.0)
+            cost = cost_at.cost(pid, end)
             last_out = self._local_date(d["last_out"])
             last_in = self._local_date(d["last_in"])
             first_in = self._local_date(d["first_in"])

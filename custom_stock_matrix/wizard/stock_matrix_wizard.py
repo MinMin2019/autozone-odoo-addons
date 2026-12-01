@@ -2,7 +2,7 @@
 """Stock Matrix สินค้า × สาขา ณ วันที่
 
 * ยอดคงเหลือต่อ (สินค้า, สาขา) จาก stock.move.line done (กติกาเดียวกับ Stock Card)
-* มูลค่า = จำนวน x standard_price ปัจจุบัน (ต้นทุนมาตรฐาน)
+* มูลค่า = จำนวน x ราคาทุนมาตรฐาน ณ วันที่ (az.cost.at.date)
 * เก็บเป็น cell (สินค้า × สาขา) แล้วให้ pivot ของ Odoo จัดเป็นตาราง; Excel/PDF สร้างตารางเอง
 """
 import base64
@@ -133,6 +133,7 @@ class StockMatrixWizard(models.TransientModel):
 
         products = products.with_company(self.company_id)
         prod_by_id = {p.id: p for p in products}
+        cost_at = self.env["az.cost.at.date"].resolver(self.company_id, products.ids)
         per_prod = defaultdict(dict)
         for (pid, wh), qty in raw.items():
             if wh and abs(qty) > 1e-6:
@@ -149,7 +150,7 @@ class StockMatrixWizard(models.TransientModel):
             if self.only_negative_or_multi:
                 if len([q for q in nonzero.values() if q > 0]) < 2 and not any(q < 0 for q in nonzero.values()):
                     continue
-            cost = p.standard_price or 0.0
+            cost = cost_at.cost(pid, end)
             total = sum(nonzero.values())
             holders = len([q for q in nonzero.values() if q > 0])
             for wh, q in nonzero.items():

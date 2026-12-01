@@ -1,6 +1,6 @@
 {
     "name": "ABC Analysis (จัดชั้นสินค้า A/B/C)",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "category": "Autozone/Inventory",
     "author": "Autozone",
     "summary": "วิเคราะห์ ABC/Pareto จากมูลค่าที่ใช้ไป จำนวนที่ใช้ หรือมูลค่าคงเหลือ ในช่วงวันที่ ทั้งบริษัทหรือรายสาขา + บันทึกชั้นลงสินค้า",
@@ -14,7 +14,7 @@
 * ปุ่ม "บันทึกชั้นลงสินค้า" เก็บ A/B/C + วันที่ ไว้ที่ตัวสินค้า (แท็บ Inventory) ใช้กรองสินค้าเพื่อวางรอบนับสต็อก
 * list / pivot / graph + PDF + Excel
     """,
-    "depends": ["stock", "stock_account", "autozone_report_fonts"],
+    "depends": ["custom_cost_at_date", "stock", "stock_account", "autozone_report_fonts"],
     "data": [
         "security/ir.model.access.csv",
         "views/product_views.xml",

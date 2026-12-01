@@ -49,12 +49,16 @@ class StockPicking(models.Model):
         return fields.Datetime.context_timestamp(self, dt).strftime("%d/%m/%Y %H:%M")
 
     def _xlsx_move_cost(self, move):
-        """ต้นทุนต่อหน่วยของบรรทัด: ใบเสร็จแล้วใช้ค่าจริงจาก valuation layer"""
+        """ต้นทุนต่อหน่วยของบรรทัด: ใบเสร็จแล้วใช้ค่าจริงจาก valuation layer
+        ไม่มี layer (โอนระหว่างสาขา) ใช้ราคาทุน ณ วันที่ของ move, ใบยังไม่เสร็จใช้ราคาปัจจุบัน"""
         if move.state == "done" and "stock_valuation_layer_ids" in move._fields:
             svls = move.sudo().stock_valuation_layer_ids
             qty = sum(abs(s.quantity) for s in svls)
             if qty:
                 return sum(abs(s.value) for s in svls) / qty
+            res = self.env["az.cost.at.date"].resolver(
+                move.company_id, [move.product_id.id], date_from=move.date)
+            return res.cost(move.product_id.id, move.date)
         return move.product_id.standard_price or 0.0
 
     def _build_picking_xlsx(self):

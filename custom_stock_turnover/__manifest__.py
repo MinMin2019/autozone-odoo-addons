@@ -1,6 +1,6 @@
 {
     "name": "Inventory Turnover Report (อัตราหมุนเวียนสินค้า)",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "category": "Autozone/Inventory",
     "author": "Autozone",
     "summary": "อัตราหมุนเวียนสินค้า (รอบ/ปี) และวันที่ของค้างเฉลี่ย (Days of Inventory) ต่อบริษัท / สาขา / หมวด / สินค้า ในช่วงวันที่",
@@ -14,7 +14,7 @@
 * คำนวณครบ 4 ระดับในครั้งเดียว: ทั้งบริษัท / สาขา / หมวดสินค้า / สินค้า×สาขา (สลับด้วยฟิลเตอร์)
 * list / pivot / graph + PDF + Excel
     """,
-    "depends": ["stock", "stock_account", "autozone_report_fonts"],
+    "depends": ["custom_cost_at_date", "stock", "stock_account", "autozone_report_fonts"],
     "data": [
         "security/ir.model.access.csv",
         "report/stock_turnover_report.xml",

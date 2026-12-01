@@ -1,6 +1,6 @@
 {
     "name": "Stock Card (บัญชีคุมสินค้า)",
-    "version": "18.0.1.1.2",
+    "version": "18.0.1.2.0",
     "category": "Autozone/Inventory",
     "author": "Autozone",
     "summary": "บัญชีคุมสินค้า ยกมา/รับ/จ่าย/ยกไป ต่อสินค้าต่อสาขา (หรือต่อตำแหน่ง) ทั้งจำนวนและมูลค่า + PDF/Excel",
@@ -18,7 +18,7 @@
 * ตัวกรองประเภทรายการ + มูลค่ารวมต่อสาขาแยกประเภท (ตรวจโอนออก = โอนเข้า)
 * พิมพ์ PDF (A4 แนวนอน) และ Excel (สรุป + สรุปสาขา + รายละเอียด)
     """,
-    "depends": ["stock", "stock_account", "autozone_report_fonts"],
+    "depends": ["custom_cost_at_date", "stock", "stock_account", "autozone_report_fonts"],
     "data": [
         "security/ir.model.access.csv",
         "report/stock_card_report.xml",

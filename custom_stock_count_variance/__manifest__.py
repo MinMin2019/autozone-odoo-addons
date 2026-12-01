@@ -1,6 +1,6 @@
 {
     "name": "Stock Count Variance (ผลต่างตรวจนับ)",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "category": "Autozone/Inventory",
     "author": "Autozone",
     "summary": "รายงานผลต่างตรวจนับสต็อก: ยอดระบบ / ยอดนับ / ผลต่าง (จำนวน+มูลค่า) / ผู้นับ-ผู้ปรับ ทั้งที่รอปรับปรุงและที่ปรับปรุงแล้ว + PDF/Excel",
@@ -14,7 +14,7 @@
 * สรุปต่อสาขา: จำนวนรายการ, ขาด, เกิน, สุทธิ, ความแม่นยำ (% รายการที่ตรง)
 * ไม่รวม Scrap (คนละเรื่องกับการนับ)
     """,
-    "depends": ["stock", "stock_account", "autozone_report_fonts"],
+    "depends": ["custom_cost_at_date", "stock", "stock_account", "autozone_report_fonts"],
     "data": [
         "security/ir.model.access.csv",
         "report/stock_count_variance_report.xml",

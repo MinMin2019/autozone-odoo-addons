@@ -137,7 +137,7 @@ class StockAbcWizard(models.TransientModel):
         start, end = self._to_utc(self.date_from), self._to_utc(self.date_to + timedelta(days=1))
         rows = self._fetch_rows(warehouses.ids, products.ids, end)
         products = products.with_company(self.company_id)
-        std_cost = {p.id: p.standard_price or 0.0 for p in products}
+        cost_at = self.env["az.cost.at.date"].resolver(self.company_id, products.ids)
         prod_by_id = {p.id: p for p in products}
         wh_scope = set(warehouses.ids)
         per_wh = self.per_warehouse
@@ -156,7 +156,7 @@ class StockAbcWizard(models.TransientModel):
             qty = r["qty"] or 0.0
             cost = r["unit_cost"]
             if cost is None:
-                cost = std_cost.get(r["product_id"], 0.0)
+                cost = cost_at.cost(r["product_id"], r["date"])
             cost = abs(cost)
             pid = r["product_id"]
             if dst_in:
@@ -177,7 +177,7 @@ class StockAbcWizard(models.TransientModel):
                 return a["use_v"]
             if self.basis == "usage_qty":
                 return a["use_q"]
-            return max(a["bal_q"], 0.0) * std_cost.get(pid, 0.0)
+            return max(a["bal_q"], 0.0) * cost_at.cost(pid, end)
 
         groups = defaultdict(list)  # wh -> [(pid, basis, a)]
         for (pid, wh), a in acc.items():
@@ -213,8 +213,8 @@ class StockAbcWizard(models.TransientModel):
                     "warehouse_id": wh or False, "rank": rank, "item_count": n,
                     "basis_value": b, "share_pct": share, "cum_pct": cum_pct, "abc_class": cls,
                     "use_qty": a["use_q"], "use_value": a["use_v"],
-                    "stock_qty": a["bal_q"], "stock_value": max(a["bal_q"], 0.0) * std_cost.get(pid, 0.0),
-                    "unit_cost": std_cost.get(pid, 0.0),
+                    "stock_qty": a["bal_q"], "stock_value": max(a["bal_q"], 0.0) * cost_at.cost(pid, end),
+                    "unit_cost": cost_at.cost(pid, end),
                 })
         lines = self.env["stock.abc.line"].create(vals)
         _logger.info("abc analysis: %d rows -> %d lines", len(rows), len(lines))

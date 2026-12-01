@@ -8,7 +8,7 @@
 โมด applied   : stock.move ที่ is_inventory = True และ done ในช่วงวันที่ (ไม่รวม Scrap)
                 ผลต่าง = +qty ถ้าเข้าคลัง / -qty ถ้าออกจากคลัง
                 ระบบก่อนปรับ = ยอดสะสมของ (สินค้า, ตำแหน่ง) ก่อน move นั้น, นับได้ = ระบบก่อนปรับ + ผลต่าง
-                ต้นทุน = SVL ของ move ถ้าไม่มีใช้ standard_price, ผู้ปรับ = create_uid ของ move
+                ต้นทุน = SVL ของ move ถ้าไม่มีใช้ราคาทุน ณ วันที่ของ move, ผู้ปรับ = create_uid ของ move
 """
 import base64
 import io
@@ -274,6 +274,7 @@ class StockCountVarianceWizard(models.TransientModel):
 
         Product = self.env["product.product"].with_context(active_test=False).with_company(self.company_id)
         prod_by_id = {p.id: p for p in Product.browse({r["product_id"] for r in rows})}
+        cost_at = self.env["az.cost.at.date"].resolver(self.company_id, list(prod_by_id), date_from=start)
         loc_by_id = {l.id: l for l in self.env["stock.location"].browse({r["loc_id"] for r in rows})}
         wh_by_id = {w.id: w for w in self.env["stock.warehouse"].browse({r["wh_id"] for r in rows if r["wh_id"]})}
 
@@ -286,7 +287,7 @@ class StockCountVarianceWizard(models.TransientModel):
                 continue
             cost = r["unit_cost"]
             if cost is None:
-                cost = product.standard_price or 0.0
+                cost = cost_at.cost(product.id, r["date"])
             cost = abs(cost)
             before = r["system_before"] or 0.0
             v = self._line_base(product, loc_by_id[r["loc_id"]], wh_by_id.get(r["wh_id"]))

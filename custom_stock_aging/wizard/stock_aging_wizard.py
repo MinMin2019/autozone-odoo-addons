@@ -8,7 +8,7 @@
 * ไล่ย้อน "รับเข้า" ของคีย์นั้นจากล่าสุดไปเก่า (FIFO: ของที่จ่ายออกไปคือของเก่า ของที่เหลือคือของใหม่)
   จัดสรรยอดคงเหลือให้การรับแต่ละครั้ง -> อายุ = วันที่รายงาน - วันรับเข้า
 * ถ้าไล่รับเข้าจนหมดแล้วยังเหลือ (ประวัติไม่ครบ / เคยติดลบ) เก็บเป็น "ไม่ทราบอายุ"
-* มูลค่าชั้นรับเข้า = จำนวนที่จัดสรร x ต้นทุนของ move นั้น (SVL) ถ้าไม่มีใช้ standard_price ปัจจุบัน
+* มูลค่าชั้นรับเข้า = จำนวนที่จัดสรร x ต้นทุนของ move นั้น (SVL) ถ้าไม่มีใช้ราคาทุน ณ วันที่ของ move
 """
 import base64
 import io
@@ -191,7 +191,7 @@ class StockAgingWizard(models.TransientModel):
         rows = self._fetch_rows(warehouses.ids, products.ids, end)
 
         products = products.with_company(self.company_id)
-        std_cost = {p.id: p.standard_price or 0.0 for p in products}
+        cost_at = self.env["az.cost.at.date"].resolver(self.company_id, products.ids)
         prod_by_id = {p.id: p for p in products}
 
         # entries[(product, key)] = [(row, signed_qty, cost)] เรียงตามเวลา
@@ -213,7 +213,7 @@ class StockAgingWizard(models.TransientModel):
                 keys_out = [r["src_wh"]] if (src_int and r["src_wh"] in wh_scope) else []
             cost = r["unit_cost"]
             if cost is None:
-                cost = std_cost.get(r["product_id"], 0.0)
+                cost = cost_at.cost(r["product_id"], r["date"])
             cost = abs(cost)
             qty = r["qty"] or 0.0
             for k in keys_in:
@@ -298,10 +298,10 @@ class StockAgingWizard(models.TransientModel):
                         break
                 if remaining > 0 and not float_is_zero(remaining, precision_rounding=rounding):
                     unknown_qty = remaining
-                    total_val += remaining * std_cost.get(pid, 0.0)
+                    total_val += remaining * cost_at.cost(pid, end)
             else:
                 # ยอดติดลบ: ไม่มีอายุ แสดงไว้ให้เห็น
-                total_val = on_hand * std_cost.get(pid, 0.0)
+                total_val = on_hand * cost_at.cost(pid, end)
 
             vals = {
                 "wizard_id": self.id,

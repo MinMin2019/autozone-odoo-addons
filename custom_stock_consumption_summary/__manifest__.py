@@ -1,6 +1,6 @@
 {
     "name": "Consumption Summary by Branch (สรุปเบิกใช้วัสดุตามสาขา)",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "category": "Autozone/Inventory",
     "author": "Autozone",
     "summary": "สรุปรายจ่ายเบิกใช้วัสดุ ตามสาขา × บัญชีค่าใช้จ่าย / หมวดสินค้า / เดือน ในช่วงวันที่ รวมวิธีเดิม (ส่งขายราคา 0) ให้เทียบ",
@@ -14,7 +14,7 @@
 * หน้าจอ pivot: แถว = สาขา, คอลัมน์ = บัญชีค่าใช้จ่าย (สลับเป็นหมวด/เดือน/สินค้าได้) + list/graph
 * PDF: ตารางสาขา × บัญชีค่าใช้จ่าย + ตารางหมวดสินค้า; Excel: สรุป + รายการ
     """,
-    "depends": ["stock_account", "custom_branch_consumption", "sale_stock", "autozone_report_fonts"],
+    "depends": ["custom_cost_at_date", "stock_account", "custom_branch_consumption", "sale_stock", "autozone_report_fonts"],
     "data": [
         "security/ir.model.access.csv",
         "report/stock_consumption_report.xml",

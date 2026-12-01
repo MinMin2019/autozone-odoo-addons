@@ -187,7 +187,7 @@ class StockNegativeWizard(models.TransientModel):
         split = self.split_by_location
         rows = self._fetch_rows(warehouses.ids, products.ids, end)
         products = products.with_company(self.company_id)
-        std_cost = {p.id: p.standard_price or 0.0 for p in products}
+        cost_at = self.env["az.cost.at.date"].resolver(self.company_id, products.ids)
         prod_by_id = {p.id: p for p in products}
         wh_scope = set(warehouses.ids)
 
@@ -231,7 +231,7 @@ class StockNegativeWizard(models.TransientModel):
                 loc_id = False
             if not wh:
                 continue
-            cost = std_cost.get(pid, 0.0)
+            cost = cost_at.cost(pid, end)
             base = {
                 "wizard_id": self.id, "product_id": pid, "default_code": product.default_code or "",
                 "product_name": product.name, "categ_id": product.categ_id.id, "uom_id": product.uom_id.id,

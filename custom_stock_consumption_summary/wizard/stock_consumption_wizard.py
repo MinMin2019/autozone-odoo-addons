@@ -4,7 +4,7 @@
 แหล่งข้อมูล (source)
   cons   = internal → location ที่ is_expense_consumption (ใบเบิกใช้วัสดุ CONS) ; เบิกคืนกลับทางเดียวกัน = ติดลบ
   legacy = internal → customer ที่ sale line ราคา 0 (วิธีเดิม SO 0 บาท) ; คืนจากลูกค้าราคา 0 = ติดลบ
-มูลค่า = qty × ต้นทุน SVL ของ move (ถ้าไม่มีใช้ standard_price)
+มูลค่า = qty × ต้นทุน SVL ของ move (ถ้าไม่มีใช้ราคาทุน ณ วันที่ของ move)
 บัญชีค่าใช้จ่าย = product_tmpl.get_product_accounts()['expense'] (สินค้า > หมวด) ตัวเดียวกับที่ JE เบิกใช้ลง
 สาขา (analytic) = consumption_analytic_account_id ของ operation type CONS ของคลังต้นทาง
 """
@@ -135,7 +135,7 @@ class StockConsumptionWizard(models.TransientModel):
 
         Product = self.env["product.product"].with_context(active_test=False).with_company(self.company_id)
         prod_by_id = {p.id: p for p in Product.browse({r["product_id"] for r in rows})}
-        std_cost = {pid: (p.standard_price or 0.0) for pid, p in prod_by_id.items()}
+        cost_at = self.env["az.cost.at.date"].resolver(self.company_id, list(prod_by_id), date_from=start)
         expense_by_tmpl = {}
 
         def expense_account(p):
@@ -165,7 +165,7 @@ class StockConsumptionWizard(models.TransientModel):
                 continue
             cost = r["unit_cost"]
             if cost is None:
-                cost = std_cost.get(p.id, 0.0)
+                cost = cost_at.cost(p.id, r["date"])
             cost = abs(cost)
             d = self._local_date(r["date"])
             month = "%04d-%02d" % (d.year, d.month)

@@ -2,7 +2,7 @@
 """กระทบยอดสต็อกกับบัญชี (Inventory to GL Reconciliation)
 
 ส่วน A (section = valuation) — ต่อบัญชีสินค้าคงเหลือ 141xxx
-  physical  = Σ (จำนวนคงเหลือ ณ วันที่ จาก stock.move.line ใน internal + transit ของบริษัท) x standard_price ปัจจุบัน   [เฉพาะสินค้าเก็บสต็อก]
+  physical  = Σ (จำนวนคงเหลือ ณ วันที่ จาก stock.move.line ใน internal + transit ของบริษัท) x ราคาทุน ณ วันที่   [เฉพาะสินค้าเก็บสต็อก]
   svl       = Σ stock.valuation.layer.value ที่ create_date <= วันที่
   gl        = Σ account.move.line.balance (posted, date <= วันที่) ของบัญชีนั้น
   gl - svl  = je_no_svl (บรรทัด GL ที่ JE ไม่ได้มาจาก SVL)
@@ -164,11 +164,9 @@ class StockGlReconWizard(models.TransientModel):
         )
         onhand = {r[0]: r[1] for r in cr.fetchall()}
 
-        # ต้นทุนปัจจุบัน
+        # ราคาทุน ณ วันที่ (ไม่ใช่ราคาปัจจุบัน — แก้ Cost ทีหลังแล้วงวดเก่าต้องไม่เปลี่ยน)
         pids = set(svl) | {p for p, q in onhand.items() if abs(q) > 1e-6}
-        std_cost = {}
-        for p in Product.browse(list(pids)):
-            std_cost[p.id] = p.standard_price or 0.0
+        cost_at = self.env["az.cost.at.date"].resolver(self.company_id, list(pids))
 
         # ---------- 5. GL ต่อบัญชี ----------
         all_accs = list(val_accs | input_accs | output_accs)
@@ -205,7 +203,7 @@ class StockGlReconWizard(models.TransientModel):
                 continue
             acc = val_acc_by_categ.get(info["categ"], False)
             qty = onhand.get(pid, 0.0)
-            cost = std_cost.get(pid, 0.0)
+            cost = cost_at.cost(pid, end)
             phys = qty * cost if info["storable"] else 0.0
             s = svl.get(pid, {"value": 0.0, "no_je": 0.0, "qty": 0.0, "count": 0})
             if abs(qty) < 1e-6 and abs(s["value"]) < 0.005 and abs(s["qty"]) < 1e-6:
