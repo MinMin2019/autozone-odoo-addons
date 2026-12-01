@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="az_product_change_log_list" model="ir.ui.view">
+        <field name="name">az.product.change.log.list</field>
+        <field name="model">az.product.change.log</field>
+        <field name="arch" type="xml">
+            <list string="รายงานการแก้ไขสินค้า" create="0" edit="0" delete="0">
+                <field name="sku" optional="show"/>
+                <field name="product_name"/>
+                <field name="default_code" optional="show"/>
+                <field name="categ_id" optional="hide"/>
+                <field name="date"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="change_type"/>
+                <field name="detail"/>
+                <field name="old_amount" optional="hide" invisible="not is_price"/>
+                <field name="new_amount" optional="hide" invisible="not is_price"/>
+                <field name="diff_amount" invisible="not is_price"
+                       decoration-success="diff_amount &gt; 0" decoration-danger="diff_amount &lt; 0"/>
+                <field name="diff_percent" optional="show" invisible="not is_price"/>
+                <field name="pricelist_id" optional="hide"/>
+                <field name="source" optional="show"/>
+                <field name="is_price" column_invisible="1"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="az_product_change_log_form" model="ir.ui.view">
+        <field name="name">az.product.change.log.form</field>
+        <field name="model">az.product.change.log</field>
+        <field name="arch" type="xml">
+            <form string="รายการแก้ไขสินค้า" create="0" edit="0" delete="0">
+                <sheet>
+                    <div class="oe_title"><h2><field name="detail"/></h2></div>
+                    <group>
+                        <group string="สินค้า">
+                            <field name="product_tmpl_id"/>
+                            <field name="sku"/>
+                            <field name="product_name"/>
+                            <field name="default_code"/>
+                            <field name="categ_id"/>
+                        </group>
+                        <group string="การแก้ไข">
+                            <field name="date"/>
+                            <field name="user_id"/>
+                            <field name="change_type"/>
+                            <field name="source"/>
+                            <field name="pricelist_id" invisible="not pricelist_id"/>
+                            <field name="old_value"/>
+                            <field name="new_value"/>
+                            <field name="diff_amount" invisible="not is_price"/>
+                            <field name="diff_percent" invisible="not is_price"/>
+                            <field name="is_price" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="az_product_change_log_search" model="ir.ui.view">
+        <field name="name">az.product.change.log.search</field>
+        <field name="model">az.product.change.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_name" string="สินค้า"
+                       filter_domain="['|', '|', ('product_name', 'ilike', self), ('sku', 'ilike', self), ('default_code', 'ilike', self)]"/>
+                <field name="sku"/>
+                <field name="default_code"/>
+                <field name="user_id"/>
+                <field name="categ_id" operator="child_of"/>
+                <field name="pricelist_id"/>
+                <field name="detail"/>
+                <filter name="price" string="ปรับราคาทั้งหมด" domain="[('is_price', '=', True)]"/>
+                <filter name="sale_price" string="ราคาขาย" domain="[('change_type', '=', 'sale_price')]"/>
+                <filter name="cost" string="ต้นทุน" domain="[('change_type', '=', 'cost')]"/>
+                <filter name="pricelist" string="Pricelist" domain="[('change_type', '=', 'pricelist')]"/>
+                <filter name="info" string="ข้อมูลสินค้า (รหัส/ชื่อ/บาร์โค้ด/หมวด)" domain="[('is_price', '=', False)]"/>
+                <separator/>
+                <filter name="increase" string="ขึ้นราคา" domain="[('is_price', '=', True), ('diff_amount', '&gt;', 0)]"/>
+                <filter name="decrease" string="ลดราคา" domain="[('is_price', '=', True), ('diff_amount', '&lt;', 0)]"/>
+                <separator/>
+                <filter name="not_system" string="ไม่รวมต้นทุนที่ระบบคำนวณเอง" domain="[('source', '!=', 'system')]"/>
+                <filter name="manual" string="ผู้ใช้แก้เอง" domain="[('source', '=', 'manual')]"/>
+                <filter name="import" string="นำเข้าไฟล์" domain="[('source', '=', 'import')]"/>
+                <separator/>
+                <filter name="filter_date" string="วันที่" date="date"/>
+                <group expand="0" string="จัดกลุ่ม">
+                    <filter name="group_type" string="ประเภท" context="{'group_by': 'change_type'}"/>
+                    <filter name="group_user" string="ผู้ดำเนินการ" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_product" string="สินค้า" context="{'group_by': 'product_tmpl_id'}"/>
+                    <filter name="group_categ" string="หมวดสินค้า" context="{'group_by': 'categ_id'}"/>
+                    <filter name="group_source" string="ที่มา" context="{'group_by': 'source'}"/>
+                    <filter name="group_day" string="วัน" context="{'group_by': 'date:day'}"/>
+                    <filter name="group_month" string="เดือน" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="az_product_change_log_pivot" model="ir.ui.view">
+        <field name="name">az.product.change.log.pivot</field>
+        <field name="model">az.product.change.log</field>
+        <field name="arch" type="xml">
+            <pivot string="สรุปการแก้ไขสินค้า">
+                <field name="user_id" type="row"/>
+                <field name="change_type" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="az_product_change_log_graph" model="ir.ui.view">
+        <field name="name">az.product.change.log.graph</field>
+        <field name="model">az.product.change.log</field>
+        <field name="arch" type="xml">
+            <graph string="การแก้ไขสินค้า" type="bar" stacked="1">
+                <field name="date" interval="month"/>
+                <field name="change_type"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_az_product_change_log" model="ir.actions.act_window">
+        <field name="name">รายงานการแก้ไขสินค้า</field>
+        <field name="res_model">az.product.change.log</field>
+        <field name="view_mode">list,pivot,graph,form</field>
+        <field name="search_view_id" ref="az_product_change_log_search"/>
+        <field name="context">{'search_default_not_system': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">ยังไม่มีการแก้ไขสินค้า</p>
+            <p>ทุกครั้งที่มีการแก้ราคาขาย ต้นทุน รหัสอ้างอิง ชื่อ บาร์โค้ด หมวด หรือราคาใน Pricelist ระบบจะบันทึกไว้ที่นี่</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_az_product_change_report_root" name="รายงานการแก้ไขสินค้า"
+              parent="account.account_reports_management_menu" sequence="60"/>
+    <menuitem id="menu_az_product_change_log" name="ประวัติการแก้ไข / ปรับราคา"
+              parent="menu_az_product_change_report_root" action="action_az_product_change_log" sequence="10"/>
+</odoo>

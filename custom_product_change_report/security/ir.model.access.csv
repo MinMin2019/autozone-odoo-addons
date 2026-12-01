@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_az_product_change_log_readonly,az.product.change.log readonly,model_az_product_change_log,account.group_account_readonly,1,0,0,0
+access_az_product_change_log_invoice,az.product.change.log invoice,model_az_product_change_log,account.group_account_invoice,1,0,0,0
+access_az_product_change_log_system,az.product.change.log system,model_az_product_change_log,base.group_system,1,0,0,0
+access_az_product_change_report_wizard,az.product.change.report.wizard,model_az_product_change_report_wizard,account.group_account_invoice,1,1,1,1
+access_az_product_change_report_wizard_ro,az.product.change.report.wizard ro,model_az_product_change_report_wizard,account.group_account_readonly,1,1,1,1
