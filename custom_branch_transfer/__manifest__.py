@@ -1,6 +1,6 @@
 {
     "name": "Autozone Branch Transfer (H.O. <-> Branch)",
-    "version": "18.0.1.4.2",
+    "version": "18.0.1.4.4",
     "category": "Autozone/Inventory",
     "author": "Autozone",
     "summary": "ใบโอนสินค้าไปสาขา (BT: ส่วนกลางส่ง สาขารับ, TOUT/TIN) + สาขาโอนคืนส่วนกลาง "
