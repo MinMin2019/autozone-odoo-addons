@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        สีตามสถานะ (ใช้ชื่อ decoration มาตรฐาน แล้วไปทับสีจริงใน SCSS
+        เฉพาะในรายการที่มี class o_az_po_status):
+          warning = ใบขอเสนอราคา (draft/sent/to approve)  -> เหลือง
+          primary = ใบสั่งซื้อ ยังไม่มีอะไรต้องออกบิล        -> ดำ
+          info    = รอออกบิล (invoice_status = to invoice)   -> ฟ้า
+          success = ออกบิลครบแล้ว (invoice_status = invoiced) -> เขียว
+        ไม่แตะคอลัมน์กำหนดเวลา (remaining_days) -> สีแดง/เหลืองเดิมยังอยู่
+    -->
+
+    <!-- เมนู RFQ (ใบขอเสนอราคา) -->
+    <record id="purchase_order_kpis_tree_az_status_color" model="ir.ui.view">
+        <field name="name">purchase.order.kpis.list.az.status.color</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_kpis_tree"/>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="class" add="o_az_po_status" separator=" "/>
+                <attribute name="decoration-warning">state in ('draft', 'sent', 'to approve')</attribute>
+                <attribute name="decoration-primary">state in ('purchase', 'done') and invoice_status not in ('to invoice', 'invoiced')</attribute>
+                <attribute name="decoration-info">state in ('purchase', 'done') and invoice_status == 'to invoice'</attribute>
+                <attribute name="decoration-success">state in ('purchase', 'done') and invoice_status == 'invoiced'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='state'][@widget='badge']" position="attributes">
+                <attribute name="decoration-warning">state in ('draft', 'sent', 'to approve')</attribute>
+                <attribute name="decoration-primary">state in ('purchase', 'done') and invoice_status not in ('to invoice', 'invoiced')</attribute>
+                <attribute name="decoration-info">state in ('purchase', 'done') and invoice_status == 'to invoice'</attribute>
+                <attribute name="decoration-success">state in ('purchase', 'done') and invoice_status == 'invoiced'</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- เมนู Purchase Orders (คอลัมน์สถานะการวางบิล) -->
+    <record id="purchase_order_view_tree_az_status_color" model="ir.ui.view">
+        <field name="name">purchase.order.list.az.status.color</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_view_tree"/>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="class" add="o_az_po_status" separator=" "/>
+                <attribute name="decoration-warning">state in ('draft', 'sent', 'to approve')</attribute>
+                <attribute name="decoration-primary">state in ('purchase', 'done') and invoice_status not in ('to invoice', 'invoiced')</attribute>
+                <attribute name="decoration-info">state in ('purchase', 'done') and invoice_status == 'to invoice'</attribute>
+                <attribute name="decoration-success">state in ('purchase', 'done') and invoice_status == 'invoiced'</attribute>
+            </xpath>
+            <!-- เลขที่เอกสารเดิมเป็นฟ้าตอน draft/sent -> เอาออก ให้ใช้สีแถวแทน -->
+            <xpath expr="//field[@name='name']" position="attributes">
+                <attribute name="decoration-info"></attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_status'][@widget='badge']" position="attributes">
+                <attribute name="decoration-warning">state in ('draft', 'sent', 'to approve')</attribute>
+                <attribute name="decoration-primary">state in ('purchase', 'done') and invoice_status not in ('to invoice', 'invoiced')</attribute>
+                <attribute name="decoration-info">state in ('purchase', 'done') and invoice_status == 'to invoice'</attribute>
+                <attribute name="decoration-success">state in ('purchase', 'done') and invoice_status == 'invoiced'</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

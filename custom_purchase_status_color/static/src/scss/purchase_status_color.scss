@@ -1,0 +1,22 @@
+// สีตามตารางสถานะ (เหลือง / ดำ / ฟ้า / เขียว) — มีผลเฉพาะรายการ RFQ/PO
+// ตัวอักษรใช้เฉดเข้มกว่าสีพื้นป้ายเล็กน้อย เพื่อให้อ่านออกบนพื้นขาว
+$az-rfq-bg: #FFD966;   $az-rfq-text: #B8860B;
+$az-po-bg: #000000;    $az-po-text: #000000;
+$az-toinv-bg: #5B9BD5; $az-toinv-text: #2F75B5;
+$az-inv-bg: #A9D08E;   $az-inv-text: #548235;
+
+.o_az_po_status {
+    // สีตัวอักษรทั้งแถว (span กำหนดเวลามี class สีของตัวเอง จึงยังแดง/เหลืองเหมือนเดิม)
+    .o_data_row.text-warning { color: $az-rfq-text !important; }
+    .o_data_row.text-primary { color: $az-po-text !important; }
+    .o_data_row.text-info    { color: $az-toinv-text !important; }
+    .o_data_row.text-success { color: $az-inv-text !important; }
+
+    // ป้ายสถานะ
+    .o_field_badge .badge {
+        &.text-bg-warning { background-color: $az-rfq-bg !important;   color: #000 !important; }
+        &.text-bg-primary { background-color: $az-po-bg !important;    color: #fff !important; }
+        &.text-bg-info    { background-color: $az-toinv-bg !important; color: #fff !important; }
+        &.text-bg-success { background-color: $az-inv-bg !important;   color: #000 !important; }
+    }
+}
