@@ -42,8 +42,40 @@
                 <field name="hr_bank_account_name" placeholder="ชื่อตามสมุดบัญชี"/>
                 <field name="hr_bank_branch"/>
             </xpath>
-            <xpath expr="//field[@name='private_state_id']" position="attributes">
-                <attribute name="domain">[('country_id', '=?', private_country_id), '!', ('code', '=like', 'TH-%')]</attribute>
+            <!-- Thai address is picked top-down: ประเทศ → จังหวัด → อำเภอ → ตำบล, and the
+                 postal code fills itself. The picks write ต./อ./zip into the stock text
+                 fields, which stay hidden for a Thai address once picked. A foreign
+                 address gets the plain text fields back. -->
+            <xpath expr="//div[hasclass('o_address_format')][field[@name='private_street']]" position="replace">
+                <div class="o_address_format">
+                    <field name="az_private_country_code" invisible="1"/>
+                    <field name="private_country_id" placeholder="ประเทศ" class="o_address_street"
+                           options='{"no_open": True, "no_create": True}' context="{'az_country_th': 1}"/>
+                    <field name="private_state_id" placeholder="จังหวัด" class="o_address_street"
+                           options="{'no_open': True, 'no_quick_create': True}"
+                           context="{'default_country_id': private_country_id}"
+                           domain="[('country_id', '=?', private_country_id), '!', ('code', '=like', 'TH-%')]"/>
+                    <field name="az_private_district_id" placeholder="อำเภอ / เขต" class="o_address_street"
+                           invisible="az_private_country_code not in (False, 'TH')"
+                           options="{'no_open': True, 'no_create': True}"
+                           domain="[('state_id', '=?', private_state_id)]"/>
+                    <field name="az_private_subdistrict_id" placeholder="ตำบล / แขวง (พิมพ์ชื่อหรือรหัสไปรษณีย์)" class="o_address_street"
+                           invisible="az_private_country_code not in (False, 'TH')"
+                           options="{'no_open': True, 'no_create': True}"
+                           domain="[('district_id', '=?', az_private_district_id), ('state_id', '=?', private_state_id)]"/>
+                    <field name="private_street" placeholder="บ้านเลขที่ หมู่ ซอย ถนน" class="o_address_street"/>
+                    <field name="private_street2" placeholder="ตำบล / แขวง" class="o_address_street"
+                           invisible="az_private_subdistrict_id"/>
+                    <field name="private_city" placeholder="อำเภอ / เขต" class="o_address_city"
+                           invisible="az_private_district_id"/>
+                    <field name="private_zip" placeholder="รหัสไปรษณีย์" class="o_address_zip"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='country_id']" position="attributes">
+                <attribute name="context">{'az_country_th': 1}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='country_of_birth']" position="attributes">
+                <attribute name="context">{'az_country_th': 1}</attribute>
             </xpath>
         </field>
     </record>
@@ -53,6 +85,11 @@
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.view_employee_tree"/>
         <field name="arch" type="xml">
+            <!-- HR reads the staff list by code, not alphabetically. Codes are all
+                 5 digits (or SRT + 3), so text order is numeric order. -->
+            <xpath expr="/list" position="attributes">
+                <attribute name="default_order">registration_number, name</attribute>
+            </xpath>
             <xpath expr="//field[@name='name']" position="before">
                 <field name="registration_number" string="รหัส" groups="hr.group_hr_user"/>
             </xpath>
@@ -67,6 +104,9 @@
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.hr_kanban_view_employees"/>
         <field name="arch" type="xml">
+            <xpath expr="/kanban" position="attributes">
+                <attribute name="default_order">registration_number, name</attribute>
+            </xpath>
             <xpath expr="//main//field[@name='name']" position="before">
                 <span t-if="record.registration_number.raw_value" class="badge text-bg-light border me-1"
                       groups="hr.group_hr_user">

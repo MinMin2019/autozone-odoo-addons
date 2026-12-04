@@ -1,6 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Inside the Recruitment app, for HR and for the approvers/interviewers. -->
+    <!-- สำเนา action สำหรับเมนูในแอปงานบุคคล — มี path ของตัวเอง เพื่อให้กดรีเฟรช/เปิดลิงก์แล้วยังอยู่ในแอปงานบุคคล (ถ้าใช้ action เดียวกับแอปอื่น Odoo อาจเปิดเป็นแอปอื่นแทน) -->
+    <record id="action_manpower_request_hrapp" model="ir.actions.act_window">
+        <field name="name">ใบขออัตรากำลัง</field>
+        <field name="path">az-hr-manpower</field>
+        <field name="res_model">hr.manpower.request</field>
+        <field name="view_mode">kanban,list,form,pivot,graph</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">สร้างใบขออัตรากำลังใบแรก</p>
+            <p>แผนกขออัตราทดแทนหรืออัตราเพิ่มใหม่ ระบบส่งให้ผู้จัดการฝ่ายและผู้บริหารตามผังองค์กรอนุมัติ แล้ว HR เปิดรับสมัคร</p>
+        </field>
+    </record>
+    <record id="action_manpower_request_my_turn_hrapp" model="ir.actions.act_window">
+        <field name="name">รอฉันอนุมัติ</field>
+        <field name="path">az-hr-manpower-my-turn</field>
+        <field name="res_model">hr.manpower.request</field>
+        <field name="view_mode">list,form,kanban</field>
+        <field name="context">{'search_default_my_turn': 1}</field>
+    </record>
+
+    <!-- Inside the Recruitment app, for HR. -->
     <menuitem id="menu_manpower_request_root" name="ใบขออัตรากำลัง"
               parent="hr_recruitment.menu_hr_recruitment_root" sequence="1"/>
     <menuitem id="menu_manpower_request_all" name="ใบขออัตรากำลัง" action="action_manpower_request"
@@ -8,8 +28,33 @@
     <menuitem id="menu_manpower_request_my_turn" name="รอฉันอนุมัติ" action="action_manpower_request_my_turn"
               parent="menu_manpower_request_root" sequence="2"/>
 
-    <!-- Department heads who request but neither interview nor approve have no
-         Recruitment app; they file requests from the Employees app instead. -->
-    <menuitem id="menu_manpower_request_employees" name="ใบขออัตรากำลัง" action="action_manpower_request"
-              parent="hr.menu_hr_root" sequence="90"/>
+    <!-- งานบุคคล: the one app a supervisor needs. Everything waiting on
+         their signature, plus the requests and applicants they are part of.
+         autozone_hr_forms adds resignations and evaluations to it. -->
+    <menuitem id="menu_hr_approval_root" name="งานบุคคล"
+              web_icon="autozone_hr_recruitment,static/description/approval_icon.png"
+              groups="base.group_user" sequence="184"/>
+
+    <menuitem id="menu_hr_approval_waiting" name="รอฉันอนุมัติ" parent="menu_hr_approval_root" sequence="1"/>
+    <menuitem id="menu_hr_approval_waiting_request" name="ใบขออัตรากำลัง" action="action_manpower_request_my_turn_hrapp"
+              parent="menu_hr_approval_waiting" sequence="10"/>
+    <menuitem id="menu_hr_approval_waiting_eval" name="ผลสัมภาษณ์ (FM-HR-05)" action="action_applicant_my_eval"
+              parent="menu_hr_approval_waiting" sequence="20"
+              groups="hr_recruitment.group_hr_recruitment_interviewer"/>
+    <menuitem id="menu_hr_approval_waiting_hire" name="อนุมัติจ้าง" action="action_applicant_my_hire"
+              parent="menu_hr_approval_waiting" sequence="30"
+              groups="hr_recruitment.group_hr_recruitment_interviewer"/>
+
+    <menuitem id="menu_hr_approval_recruit" name="สรรหา" parent="menu_hr_approval_root" sequence="10"/>
+    <menuitem id="menu_hr_approval_request" name="ใบขออัตรากำลัง" action="action_manpower_request_hrapp"
+              parent="menu_hr_approval_recruit" sequence="10"/>
+    <menuitem id="menu_hr_approval_applicants" name="ผู้สมัคร" action="action_applicant_supervisor"
+              parent="menu_hr_approval_recruit" sequence="20"
+              groups="hr_recruitment.group_hr_recruitment_interviewer"/>
+
+    <!-- Supervisors (interviewers) work from งานบุคคล; the full
+         Recruitment app is HR's. -->
+    <record id="hr_recruitment.menu_hr_recruitment_root" model="ir.ui.menu">
+        <field name="groups_id" eval="[(3, ref('hr_recruitment.group_hr_recruitment_interviewer'))]"/>
+    </record>
 </odoo>

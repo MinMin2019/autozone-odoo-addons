@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_applicant_onboarding_form" model="ir.ui.view">
+        <field name="name">hr.applicant.onboarding.form</field>
+        <field name="model">hr.applicant.onboarding</field>
+        <field name="arch" type="xml">
+            <form string="นัดเริ่มงาน">
+                <field name="applicant_id" invisible="1"/>
+                <p class="text-muted">แจ้งผู้สมัครว่าผ่านการคัดเลือก พร้อมวันเวลาและสถานที่รายงานตัว
+                    (อีเมลไม่มีเรื่องเงินเดือน — คุยตอนเซ็นสัญญา) · วันเริ่มงาน ระบบจะเตือนให้กด "เริ่มงาน"</p>
+                <group>
+                    <group>
+                        <field name="partner_name" string="ผู้สมัคร" readonly="1"/>
+                        <field name="start_date"/>
+                        <field name="report_time" placeholder="08:00"/>
+                        <field name="location"/>
+                        <field name="contact" placeholder="ชื่อ เบอร์โทร ผู้รับรายงานตัว"/>
+                    </group>
+                    <group>
+                        <field name="bring"/>
+                        <field name="send_email"/>
+                        <field name="email_from" string="อีเมลผู้สมัคร" readonly="1" invisible="not send_email"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="ยืนยันนัดเริ่มงาน" class="btn-primary"/>
+                    <button special="cancel" string="ยกเลิก"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

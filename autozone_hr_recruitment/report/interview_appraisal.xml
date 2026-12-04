@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        FM-HR-05 (Rev.01) แบบประเมินผลการสัมภาษณ์ — วางตามต้นฉบับใน "เอกสาร HR โครงสร้างองค์กร\เอกสารบุคคล"
+        ข้อมูลจากแท็บ "ประเมินสัมภาษณ์ FM-HR-05" ของใบสมัคร ; ช่องลงชื่อเว้นไว้เซ็นจริง
+        ข้อความไทยมี U+200B ระหว่างคำ: แก้ข้อความแล้วรัน
+            python ../autozone_hr_web_apply/tools/segment_thai.py report/interview_appraisal.xml report_interview_appraisal
+    -->
+    <record id="paperformat_interview_appraisal" model="report.paperformat">
+        <field name="name">Autozone FM-HR-05 (A4)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">8</field>
+        <field name="margin_left">14</field>
+        <field name="margin_right">14</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">96</field>
+        <field name="disable_shrinking" eval="True"/>
+    </record>
+
+    <record id="action_report_interview_appraisal" model="ir.actions.report">
+        <field name="name">ใบประเมินสัมภาษณ์ FM-HR-05</field>
+        <field name="model">hr.applicant</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">autozone_hr_recruitment.report_interview_appraisal</field>
+        <field name="report_file">autozone_hr_recruitment.report_interview_appraisal</field>
+        <field name="print_report_name">'FM-HR-05 - %s' % (object.partner_name or '')</field>
+        <field name="paperformat_id" ref="paperformat_interview_appraisal"/>
+        <field name="binding_model_id" ref="hr_recruitment.model_hr_applicant"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_interview_appraisal">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="o" t-value="o.sudo()"/>
+                <t t-set="company" t-value="o.company_id or res_company"/>
+                <t t-set="c" t-value="o.candidate_id"/>
+                <div class="article" t-att-data-oe-model="o._name" t-att-data-oe-id="o.id">
+                    <style>
+                        .f5 { font-family: 'Sarabun', sans-serif; font-size: 13px; line-height: 1.45; color: #000; }
+                        .f5 table { width: 100%; border-collapse: collapse; }
+                        .f5 td, .f5 th { padding: 2px 6px; vertical-align: middle; }
+                        .f5 .g td, .f5 .g th { border: 1px solid #000 !important; }
+                        .f5 .nb, .f5 .nb tr, .f5 .nb td, .f5 .nb tbody { border: 0 none !important; }
+                        .f5 .c { text-align: center; }
+                        .f5 .b { font-weight: 700; }
+                        .f5 .box { border: 1.5px solid #000 !important; }
+                        .f5 .af { display: inline-block; border-bottom: 1px dotted #000; padding: 0 3px; line-height: 1.25;
+                                  word-break: break-all; vertical-align: bottom; }
+                        .f5 .ck { font-family: 'DejaVu Sans', 'Segoe UI Symbol', sans-serif; font-size: 14px; }
+                        .f5 .rd { display: inline-block; width: 14px; height: 14px; border: 1px solid #000; border-radius: 50%;
+                                  vertical-align: -2px; margin-right: 10px; text-align: center; line-height: 12px; }
+                        .f5 .rd i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #000; }
+                        .f5 .ft { margin-top: 6px; font-size: 11.5px; }
+                    </style>
+                    <div class="f5">
+                        <table class="nb" style="margin-bottom: 8px"><tr>
+                            <td style="width: 32%"><img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="height: 17mm"/></td>
+                            <td class="c"><div class="b" style="font-size: 15px">APPLICANT APPRAISAL FORM</div>
+                                <div class="b" style="font-size: 18px">แบบ​ประเมินผล​การ​สัมภาษณ์</div></td>
+                            <td style="width: 32%"/>
+                        </tr></table>
+
+                        <table class="box">
+                            <tr><td style="padding: 6px 8px 2px 8px">
+                                ชื่อ​ผู้สมัคร <span class="af" style="min-width: 62mm" t-out="o.partner_name or ''"/>
+                                ตำแหน่ง​ที่​สมัคร <span class="af" style="min-width: 48mm" t-out="o.job_id.name or ''"/>
+                            </td></tr>
+                            <tr><td style="padding: 6px 8px 2px 8px">
+                                วุฒิการศึกษา <span class="af" style="min-width: 72mm" t-out="o.az_r5_education()"/>
+                                วันที่​สัมภาษณ์ <span class="af" style="min-width: 36mm" t-out="o.az_r5_thai_date(o.az_interview_date)"/>
+                            </td></tr>
+                            <tr><td style="padding: 6px 8px 8px 8px">
+                                เงินเดือน​ที่​ต้องการ <span class="af" style="min-width: 70mm"
+                                    t-out="o.salary_expected and ('{:,.0f} บาท %s' % o.az_r5_label('az_salary_unit')).format(o.salary_expected) or ''"/>
+                            </td></tr>
+                        </table>
+
+                        <table class="g" style="margin-top: -1px">
+                            <tr class="b c">
+                                <td rowspan="2" style="width: 9%">ลำดับ​ที่</td>
+                                <td rowspan="2" style="width: 35%">หัวข้อ​ใน​การพิจารณา</td>
+                                <td style="width: 7%">ดีมาก</td><td style="width: 7%">ดี</td><td style="width: 7%">พอใช้</td>
+                                <td style="width: 7%">น้อย</td><td style="width: 7%">ปรับปรุง</td>
+                                <td rowspan="2">หมายเหตุ</td>
+                            </tr>
+                            <tr class="b c"><td>5</td><td>4</td><td>3</td><td>2</td><td>1</td></tr>
+                            <t t-foreach="['az_eval_%02d' % i for i in range(1, 11)]" t-as="f">
+                                <tr style="height: 7mm">
+                                    <td class="c"><t t-out="f_index + 1"/></td>
+                                    <td><t t-out="o._fields[f].string"/></td>
+                                    <t t-foreach="['5', '4', '3', '2', '1']" t-as="s">
+                                        <td class="c"><span t-if="o[f] == s" class="ck">✓</span></td>
+                                    </t>
+                                    <td/>
+                                </tr>
+                            </t>
+                            <tr style="height: 8mm">
+                                <td colspan="2" class="c b">คะแนน​รวม</td>
+                                <t t-foreach="['5', '4', '3', '2', '1']" t-as="s">
+                                    <td class="c"><t t-out="o.az_r5_col_total(s)"/></td>
+                                </t>
+                                <td class="b" style="white-space: nowrap">รวม​ทั้งสิ้น <span class="af" style="min-width: 12mm" t-out="o.az_score_total or ''"/></td>
+                            </tr>
+                        </table>
+
+                        <table class="box" style="margin-top: -1px">
+                            <tr>
+                                <td style="width: 44%; padding: 6px">
+                                    <table class="g">
+                                        <tr style="height: 9mm"><td class="c" style="width: 50%">คะแนน​รวม</td>
+                                            <td class="c b"><t t-out="o.az_score_total or ''"/></td></tr>
+                                        <tr style="height: 9mm"><td class="c">คะแนนเฉลี่ย</td>
+                                            <td class="c b"><t t-out="o.az_score_grade and ('%.2f' % o.az_score_avg) or ''"/></td></tr>
+                                    </table>
+                                </td>
+                                <td style="padding: 6px">
+                                    <table class="nb">
+                                        <t t-foreach="[('5.0 - 4.5', 'ดีเยี่ยม', '', 'excellent'), ('4.4 - 3.5', 'ดีมาก', '(ระดับสำนักงาน)', 'very_good'),
+                                                      ('3.4 - 2.5', 'ดี', '(ระดับพนักงาน)', 'good'), ('2.4 - 1.5', 'พอใช้', '', 'fair'),
+                                                      ('1.4 - 1.0', 'ไม่น่าพอใจ', '', 'poor')]" t-as="g">
+                                            <tr>
+                                                <td style="width: 34%"><b t-if="g_first">เกณฑ์​การ​ให้คะแนน</b></td>
+                                                <td style="width: 18%"><t t-out="g[0]"/></td>
+                                                <td><t t-out="g[1]"/> <span t-if="o.az_score_grade == g[3]" class="ck b">✓</span></td>
+                                                <td><t t-out="g[2]"/></td>
+                                            </tr>
+                                        </t>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <table class="box" style="margin-top: -1px">
+                            <tr>
+                                <td style="width: 44%; vertical-align: top; padding: 6px; border-right: 1.5px solid #000 !important">
+                                    <div class="b">ความคิดเห็น​เพิ่มเติม</div>
+                                    <div style="white-space: pre-line; min-height: 50mm" t-out="o.az_interview_note or ''"/>
+                                </td>
+                                <td style="vertical-align: top; padding: 6px 10px">
+                                    <div class="b">ความคิดเห็น​ของ​ผู้สัมภาษณ์</div>
+                                    <t t-foreach="[('hire', 'เห็นควรรับเข้าทำงาน'), ('wait_vacancy', 'รออัตราว่าง'), ('unsuitable', 'ไม่เหมาะสมกับตำแหน่ง'),
+                                                  ('compare', 'รอเปรียบเทียบ'), ('other_position', 'พิจารณาตำแหน่งอื่น')]" t-as="op">
+                                        <div style="margin: 5px 0 0 6px"><span class="rd"><i t-if="o.az_interviewer_opinion == op[0]"/></span><t t-out="op[1]"/>
+                                            <t t-if="op[0] == 'other_position'"> <span class="af" style="min-width: 40mm" t-out="o.az_other_position or ''"/></t></div>
+                                    </t>
+                                    <div style="margin-top: 8px">ผู้สัมภาษณ์ <span class="af" style="min-width: 38mm" t-out="o.az_interviewer_id.name or ''"/>
+                                        วันที่ <span class="af" style="min-width: 28mm" t-out="o.az_r5_thai_date(o.az_interview_date)"/></div>
+                                    <div style="margin-top: 16px; border-top: 1px solid #000; padding-top: 10px">
+                                        <span class="rd"><i t-if="o.az_eval_manager_decision == 'approve'"/></span><b>อนุมัติ</b>
+                                        <span style="margin-left: 22mm"/><span class="rd"><i t-if="o.az_eval_manager_decision == 'reject'"/></span><b>ไม่​อนุมัติ</b>
+                                    </div>
+                                    <div style="margin-top: 16px">ลงชื่อ <span class="af" style="min-width: 58mm"/> <b>ผู้จัดการ</b></div>
+                                    <div style="margin-top: 4px">วันที่ <span class="af" style="min-width: 58mm" t-out="o.az_r5_thai_date(o.az_eval_manager_date)"/></div>
+                                    <div t-if="o.az_eval_manager_id" style="font-size: 11px; margin-top: 4px">(บันทึก​ผล​ใน​ระบบ​โดย <t t-out="o.az_eval_manager_id.name"/>)</div>
+                                </td>
+                            </tr>
+                        </table>
+                        <table class="nb ft"><tr><td>Rev.01 (29/04/26)</td><td style="text-align: right">FM-HR-05</td></tr></table>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

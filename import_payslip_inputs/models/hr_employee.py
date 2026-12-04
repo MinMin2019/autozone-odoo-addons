@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-from odoo import fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class HrEmployee(models.Model):
@@ -42,3 +43,42 @@ class HrEmployee(models.Model):
             'high_vocational': 'set null',
         },
     )
+
+    # 3.9.0: บัญชีกำหนดเองว่าเงินเดือนคนนี้แบ่งเท่ากันลงสาขาไหนบ้าง (เช่น ผู้จัดการ AKT ดูแล AKT+AMU)
+    # ใส่แล้วใช้แทนการหาจากผังองค์กร (แผนก "ภาค n") ว่าง = ใช้ผังองค์กรเหมือนเดิม
+    az_payroll_split_analytic_ids = fields.Many2many(
+        'account.analytic.account', 'hr_employee_az_payroll_split_rel', 'employee_id', 'analytic_id',
+        string='แบ่งเงินเดือนลงสาขา', tracking=True, groups='hr_payroll.group_hr_payroll_user',
+        help='ลงบัญชีเงินเดือนของพนักงานคนนี้แบ่งเท่ากันทุกสาขาที่เลือก (ใบสำคัญละสาขา) '
+             'ว่าง = ผู้จัดการภาคแบ่งตามสาขาใต้แผนก "ภาค n" ในผังองค์กร คนอื่นลงสาขาตามสัญญาจ้าง')
+    # 3.14.0: ปัดแบบชีตบัญชี -- ทุกสาขาปัดเป็นบาท สาขานี้รับเศษที่เหลือ (ว่าง = สาขาสุดท้ายตามรหัส)
+    az_payroll_remainder_analytic_id = fields.Many2one(
+        'account.analytic.account', string='สาขาที่รับเศษปัด', tracking=True,
+        groups='hr_payroll.group_hr_payroll_user',
+        help='ตอนแบ่งเงินเดือนผู้จัดการภาค ทุกสาขาปัดเป็นบาทเต็ม (เศษ .50 ขึ้นไปปัดขึ้น) แล้วสาขานี้รับยอดที่เหลือ '
+             'ตั้งให้ตรงกับสาขาที่บัญชีให้รับเศษในชีต ว่าง = สาขาสุดท้ายตามรหัสสาขา')
+
+    # 3.10.0: เงินเดือนจ่ายนอกระบบ (ไม่ผ่าน Odoo) -- Generate Payslips ไม่ดึงมา, Import ข้ามแถวของคนนี้พร้อมเตือน
+    az_payroll_external = fields.Boolean(
+        string='จ่ายเงินเดือนนอกระบบ', tracking=True, groups='hr_payroll.group_hr_payroll_user',
+        help='ติ๊ก = เงินเดือนคนนี้ไม่จ่ายผ่าน Odoo: ไม่ถูกสร้างสลิปตอน Generate Payslips '
+             'และแถวของคนนี้ในไฟล์ Business Plus จะถูกข้ามตอน Import (ไม่ฟ้อง error)')
+
+    # 3.11.0: วิธีจ่ายเงินเดือน -- ใบสำคัญแยกบรรทัดค่าจ้างค้างจ่ายเป็น เงินสด / โอนธนาคาร ตามช่องนี้
+    az_payment_method = fields.Selection(
+        [('bank', 'โอนธนาคาร'), ('cash', 'เงินสด')], string='วิธีจ่ายเงินเดือน', default='bank',
+        tracking=True, groups='hr_payroll.group_hr_payroll_user',
+        help='ใบสำคัญเงินเดือนแยกบรรทัดค่าจ้างค้างจ่าย (NET) เป็น "เงินสด" กับ "โอนธนาคาร" ตามช่องนี้')
+
+    @api.constrains('birthday', 'departure_date')
+    def _check_az_gregorian_year(self):
+        """กันพิมพ์ปี พ.ศ. ในช่องวันที่ (วันเกิด 2543 = อายุติดลบ, วันออก 2569 = ระบบนึกว่ายังไม่ออก)"""
+        for employee in self:
+            for name in ('birthday', 'departure_date'):
+                value = employee[name]
+                if value and value.year > 2400:
+                    raise ValidationError(_(
+                        "%(employee)s: ช่อง %(field)s ใส่ปี %(year)s ซึ่งเป็นปี พ.ศ.\n"
+                        "ช่องวันที่ของ Odoo ใช้ปี ค.ศ. กรุณาใส่ %(fixed)s",
+                        employee=employee.name, field=employee._fields[name].string,
+                        year=value.year, fixed=value.year - 543))

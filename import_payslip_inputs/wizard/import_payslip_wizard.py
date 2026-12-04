@@ -89,6 +89,10 @@ class ImportPayslipInputsWizard(models.TransientModel):
     control_note = fields.Char(readonly=True)
     warning_note = fields.Text(readonly=True)
     result_html = fields.Html(readonly=True, sanitize=False)
+    # สลิปใน Batch ที่ไม่มียอดในไฟล์ (Generate ออกมาจากสัญญาที่เปิดอยู่ แต่งวดนี้ Business Plus ไม่จ่าย)
+    # ถ้าไม่ลบ จะติดด่าน "ยังไม่ได้นำเข้ายอด" ตอน Create Draft Entry
+    remove_missing_slips = fields.Boolean(string='ลบสลิปที่ไม่มียอดในไฟล์ออกจาก Batch')
+    missing_slip_note = fields.Text(string='สลิปที่ไม่มียอดในไฟล์', readonly=True)
 
     @api.model
     def _default_period(self):
@@ -234,12 +238,15 @@ class ImportPayslipInputsWizard(models.TransientModel):
         control = self._read_control_sheet(wb)
 
         emp_map, slip_map = self._prepare_employee_slip_maps(batch)
+        departed_map = self._prepare_departed_map(batch, emp_map)
+        departed_seen = {}  # รหัสพนักงาน -> พนักงานลาออกที่จะสร้างสลิปให้ตอนยืนยัน
         type_map = self._prepare_input_type_map()
         kind_cache = {}
 
         errors = []
         name_warns = {}   # รหัสพนักงาน -> (ชื่อในไฟล์, ชื่อในระบบ) เฉพาะไฟล์ BPlus
         unknown_emps = {}  # รหัสพนักงาน -> ชื่อในไฟล์ ที่ยังไม่มีใน Odoo
+        external_emps = {}  # รหัสพนักงาน -> พนักงานที่ติ๊ก "จ่ายเงินเดือนนอกระบบ" (ข้ามทุกแถว)
         skipped_zero = 0
         # aggregated[(payslip_id, input_type_id)] = {'amount': .., 'rows': [..], 'employee': rec, 'type': rec}
         aggregated = {}
@@ -265,9 +272,15 @@ class ImportPayslipInputsWizard(models.TransientModel):
 
             # 1) หาพนักงานจากรหัสพนักงานเท่านั้น (ไม่ใช้ชื่อ กันเงินเข้าผิดคน)
             employee = emp_map.get(emp_code.upper())
+            departed_contract = self.env['hr.contract']
+            if not employee and emp_code.upper() in departed_map:
+                employee, departed_contract = departed_map[emp_code.upper()]
             if not employee:
                 # รวมเป็นรายชื่อครั้งเดียวต่อคน (ไฟล์ BPlus มีหลายแถวต่อคน ไม่ต้องฟ้องซ้ำทุกแถว)
                 unknown_emps.setdefault(emp_code, emp_name)
+                continue
+            if employee.sudo().az_payroll_external:
+                external_emps[emp_code] = employee
                 continue
 
             # 2) ถ้าใส่ชื่อมาด้วย ให้ตรวจว่าตรงกับรหัส (กันกรอกรหัสผิดคน)
@@ -280,16 +293,23 @@ class ImportPayslipInputsWizard(models.TransientModel):
                     continue
 
             # 3) ต้องมีสลิปใน Batch อยู่แล้ว (สร้างจาก Generate Payslips ก่อน)
+            #    ยกเว้นคนลาออกที่ Archive แล้ว: Generate ไม่เห็นคนกลุ่มนี้ จึงสร้างสลิปให้ตอนยืนยัน
             slips = slip_map.get(employee.id)
-            if not slips:
+            slip = self.env['hr.payslip']
+            if slips:
+                if len(slips) > 1:
+                    errors.append(_("บรรทัดที่ %s: พนักงาน '%s' มีสลิปมากกว่า 1 ใบใน Batch ระบุอัตโนมัติไม่ได้") % (row_idx, employee.name))
+                    continue
+                slip = slips[0]
+                if slip.state not in ('draft', 'verify'):
+                    errors.append(_("บรรทัดที่ %s: สลิปของ '%s' อยู่ในสถานะ %s แก้ไขไม่ได้แล้ว") % (row_idx, employee.name, slip.state))
+                    continue
+                struct = slip.struct_id
+            elif departed_contract:
+                departed_seen[emp_code.upper()] = employee
+                struct = departed_contract.structure_type_id.default_struct_id
+            else:
                 errors.append(_("บรรทัดที่ %s: พนักงาน '%s' ยังไม่มีสลิปใน Batch นี้ กรุณากด Generate Payslips ก่อน") % (row_idx, employee.name))
-                continue
-            if len(slips) > 1:
-                errors.append(_("บรรทัดที่ %s: พนักงาน '%s' มีสลิปมากกว่า 1 ใบใน Batch ระบุอัตโนมัติไม่ได้") % (row_idx, employee.name))
-                continue
-            slip = slips[0]
-            if slip.state not in ('draft', 'verify'):
-                errors.append(_("บรรทัดที่ %s: สลิปของ '%s' อยู่ในสถานะ %s แก้ไขไม่ได้แล้ว") % (row_idx, employee.name, slip.state))
                 continue
 
             # 4) หา Input Type จาก code เท่านั้น (ไม่เดาจากชื่อ)
@@ -307,9 +327,9 @@ class ImportPayslipInputsWizard(models.TransientModel):
                 continue
 
             # 5) ตรวจว่า Structure ของสลิปมี Salary Rule รองรับ input นี้ (กันเงินหายเงียบ ๆ)
-            kind = self._get_input_kind(slip.struct_id, input_type, kind_cache)
+            kind = self._get_input_kind(struct, input_type, kind_cache)
             if kind is None:
-                errors.append(_("บรรทัดที่ %s: รหัส '%s' ไม่มี Salary Rule รองรับใน Structure '%s' (ยอดจะไม่ถูกคำนวณ)") % (row_idx, input_code, slip.struct_id.name))
+                errors.append(_("บรรทัดที่ %s: รหัส '%s' ไม่มี Salary Rule รองรับใน Structure '%s' (ยอดจะไม่ถูกคำนวณ)") % (row_idx, input_code, struct.name))
                 continue
 
             # 6) ตรวจจำนวนเงิน (บวกเสมอ รายการหักระบบจะติดลบให้เองใน Rule)
@@ -326,13 +346,13 @@ class ImportPayslipInputsWizard(models.TransientModel):
                 continue
 
             # 7) code ซ้ำ (พนักงานเดิม + รหัสเดิม) -> รวมยอด และบันทึกไว้ให้เห็นใน Preview
-            key = (slip.id, input_type.id)
+            key = (employee.id, input_type.id)
             if key in aggregated:
                 aggregated[key]['amount'] += amount
                 aggregated[key]['rows'].append(row_idx)
             else:
                 aggregated[key] = {
-                    'slip': slip, 'employee': employee, 'type': input_type,
+                    'slip': slip, 'contract': departed_contract, 'employee': employee, 'type': input_type,
                     'kind': kind, 'amount': amount, 'rows': [row_idx],
                 }
 
@@ -395,6 +415,7 @@ class ImportPayslipInputsWizard(models.TransientModel):
             line_vals.append({
                 'wizard_id': self.id,
                 'payslip_id': data['slip'].id,
+                'contract_id': data['contract'].id,
                 'employee_id': data['employee'].id,
                 'input_type_id': data['type'].id,
                 'kind': data['kind'],
@@ -404,12 +425,23 @@ class ImportPayslipInputsWizard(models.TransientModel):
         self.env['import.payslip.inputs.wizard.line'].create(line_vals)
         self.skipped_note = skipped_zero and _("ข้าม %s แถวที่จำนวนเงินเป็น 0") % skipped_zero or False
         warns = []
+        if departed_seen:
+            warns.append(_("พนักงานลาออกระหว่างงวด %s คน ระบบจะสร้างสลิปให้ตอนยืนยัน โดยไม่เปิดพนักงานกลับมา:\n") % len(departed_seen)
+                         + "\n".join(f"  {code} {emp.name} (ออก {emp.departure_date})" for code, emp in sorted(departed_seen.items())))
         if unknown_warn:
             warns.append(unknown_warn)
+        if external_emps:
+            warns.append(_("ข้ามพนักงานจ่ายเงินเดือนนอกระบบ %s คน (ไม่นำเข้ายอด ไม่สร้างสลิป):\n") % len(external_emps)
+                         + "\n".join(f"  {code} {emp.name}" for code, emp in sorted(external_emps.items())))
         if name_warns:
             warns.append(_("ชื่อสะกดไม่ตรงกัน %s คน (นำเข้าตามรหัสพนักงาน — แจ้ง HR ตรวจการสะกดใน 2 ระบบ):\n") % len(name_warns)
                          + "\n".join(f"{code}: ไฟล์ '{a}' / ระบบ '{b}'" for code, (a, b) in sorted(name_warns.items())))
         self.warning_note = "\n\n".join(warns) or False
+        missing = self._slips_missing_from_file()
+        self.missing_slip_note = "\n".join(
+            f"{slip.employee_id.registration_number or '-'} {slip.employee_id.name}" for slip in missing) or False
+        # ติ๊กให้เฉพาะไฟล์ทั้งงวด (มีชีต Control) ไฟล์แก้ยอดบางคนต้องไม่ลบสลิปคนอื่น
+        self.remove_missing_slips = bool(missing and control)
         self.control_json = json.dumps(control) if control else False
         self.loan_check_html = loan_check and loan_check['html'] or False
         self.loan_check_note = loan_check and loan_check['note'] or False
@@ -427,6 +459,8 @@ class ImportPayslipInputsWizard(models.TransientModel):
             raise UserError(_("ไม่มีข้อมูลให้ยืนยัน กรุณาอัปโหลดและตรวจสอบไฟล์ก่อน"))
 
         batch = self.payslip_run_id
+        self._create_departed_slips()
+        removed_body = self._remove_missing_slips()
         slips = self.line_ids.mapped('payslip_id')
 
         # กันเคสสถานะเปลี่ยนไประหว่างที่ HR ดู Preview ค้างไว้
@@ -470,6 +504,8 @@ class ImportPayslipInputsWizard(models.TransientModel):
             body += Markup("<p><b>คำเตือน</b></p><pre>%s</pre>") % self.warning_note
         if self.loan_check_html:
             body += Markup(self.loan_check_html)
+        if removed_body:
+            body += removed_body
         attachments = []
         if self.file_data:
             attachments = [(self.file_name or 'import.xlsx', base64.b64decode(self.file_data))]
@@ -488,6 +524,49 @@ class ImportPayslipInputsWizard(models.TransientModel):
 
     def action_close_reload(self):
         return {'type': 'ir.actions.client', 'tag': 'reload'}
+
+    def _create_departed_slips(self):
+        """สร้างสลิปให้พนักงานลาออกที่อยู่ในไฟล์ พนักงานยังคง Archive อยู่เหมือนเดิม"""
+        batch = self.payslip_run_id
+        lines = self.line_ids.filtered(lambda l: not l.payslip_id)
+        for employee in lines.employee_id:
+            emp_lines = lines.filtered(lambda l: l.employee_id == employee)
+            contract = emp_lines[0].contract_id
+            struct = contract.structure_type_id.default_struct_id
+            slip = self.env['hr.payslip'].create({
+                'name': '%s - %s - %s - %s' % (struct.payslip_name or _('Salary Slip'), employee.name,
+                                               batch.date_start, batch.date_end),
+                'employee_id': employee.id,
+                'contract_id': contract.id,
+                'struct_id': struct.id,
+                'date_from': batch.date_start,
+                'date_to': batch.date_end,
+                'payslip_run_id': batch.id,
+            })
+            emp_lines.write({'payslip_id': slip.id})
+
+    def _slips_missing_from_file(self):
+        """สลิปใน Batch ที่ไฟล์นี้ไม่มียอด และแก้ได้อยู่ ไม่รวมสลิปที่มีรายการกรอกมือ/เงินกู้จากโมดูลอื่น"""
+        in_file = self.line_ids.payslip_id
+        return self.payslip_run_id.slip_ids.filtered(
+            lambda s: s not in in_file
+            and s.state in ('draft', 'verify')
+            and not s.input_line_ids.filtered(lambda i: not i.is_imported))
+
+    def _remove_missing_slips(self):
+        """ลบสลิปที่ไม่มียอดในไฟล์ถ้า HR ติ๊กไว้ คืนข้อความสำหรับแชทเตอร์"""
+        if not self.remove_missing_slips:
+            return Markup('')
+        slips = self._slips_missing_from_file()
+        if not slips:
+            return Markup('')
+        items = Markup('').join(
+            Markup("<li>%s %s</li>") % (slip.employee_id.registration_number or '-', slip.employee_id.name)
+            for slip in slips.sorted(lambda s: s.employee_id.registration_number or ''))
+        slips.action_payslip_draft()  # core ลบได้เฉพาะสลิป draft/cancel
+        count = len(slips)
+        slips.unlink()
+        return Markup("<p><b>ลบสลิปที่ไม่มียอดในไฟล์ %s ใบ</b> (ต้องการคืนให้กด Generate Payslips แล้วนำเข้าใหม่)</p><ul>%s</ul>") % (count, items)
 
     def _compare_net_with_control(self, slips):
         """สลิปแต่ละใบ: NET (Odoo) เทียบ สุทธิ BPlus — ต่างเท่ากับเงินกู้พอดี = แค่ยังไม่กดปุ่มหักเงินกู้พนักงาน"""
@@ -604,6 +683,8 @@ class ImportPayslipInputsWizard(models.TransientModel):
         self.warning_note = False
         self.loan_check_html = False
         self.loan_check_note = False
+        self.missing_slip_note = False
+        self.remove_missing_slips = False
         return self._reopen()
 
     # ------------------------------------------------------------------
@@ -630,6 +711,33 @@ class ImportPayslipInputsWizard(models.TransientModel):
         for slip in batch.slip_ids:
             slip_map.setdefault(slip.employee_id.id, []).append(slip)
         return emp_map, slip_map
+
+    def _prepare_departed_map(self, batch, emp_map):
+        """คนที่ Archive แล้วแต่ลาออกตั้งแต่วันเริ่มงวดนี้ขึ้นไป และมีสัญญาคลุมงวด -> {รหัส: (พนักงาน, สัญญา)}
+
+        เงินงวดสุดท้ายของคนกลุ่มนี้ยังออกจาก Business Plus แต่ Generate Payslips มองไม่เห็นพนักงานที่ Archive
+        ถ้ารหัสเดียวกันมีคนที่ยัง active อยู่ ให้ถือคน active (กันเงินเข้าระเบียนเก่า)
+        คนที่ออกก่อนงวดไม่นับ ยังฟ้องเป็นรหัสที่ไม่พบเหมือนเดิม เพราะไม่ควรมีเงินในงวดนี้
+        """
+        employees = self.env['hr.employee'].with_context(active_test=False).search([
+            ('active', '=', False),
+            ('company_id', '=', batch.company_id.id),
+            ('registration_number', '!=', False),
+            ('departure_date', '>=', batch.date_start),
+        ])
+        contracts = self.env['hr.contract'].search([
+            ('employee_id', 'in', employees.ids),
+            ('state', 'in', ('open', 'close')),
+            ('date_start', '<=', batch.date_end),
+            '|', ('date_end', '=', False), ('date_end', '>=', batch.date_start),
+        ], order='date_start desc')
+        result = {}
+        for employee in employees:
+            code = employee.registration_number.strip().upper()
+            contract = contracts.filtered(lambda c: c.employee_id == employee)[:1]
+            if code not in emp_map and contract.structure_type_id.default_struct_id:
+                result[code] = (employee, contract)
+        return result
 
     def _prepare_input_type_map(self):
         type_map = {}
@@ -669,7 +777,9 @@ class ImportPayslipInputsWizardLine(models.TransientModel):
 
     wizard_id = fields.Many2one('import.payslip.inputs.wizard', required=True, ondelete='cascade')
     currency_id = fields.Many2one(related='wizard_id.currency_id')
-    payslip_id = fields.Many2one('hr.payslip', string='Payslip', required=True)
+    # ว่างได้ = พนักงานลาออก สลิปจะถูกสร้างจาก contract_id ตอนยืนยัน
+    payslip_id = fields.Many2one('hr.payslip', string='Payslip')
+    contract_id = fields.Many2one('hr.contract', string='Contract')
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True)
     registration_number = fields.Char(related='employee_id.registration_number', string='Employee Code')
     input_type_id = fields.Many2one('hr.payslip.input.type', string='Input Type', required=True)

@@ -27,6 +27,9 @@ class HrContract(models.Model):
         help="สถานที่ทำสัญญา พิมพ์ที่มุมขวาบนของสัญญา")
     witness_1 = fields.Char(string="พยานคนที่ 1")
     witness_2 = fields.Char(string="พยานคนที่ 2")
+    az_wage_unit = fields.Selection([("month", "รายเดือน"), ("day", "รายวัน")], string="หน่วยค่าจ้าง",
+                                    default="month", required=True, tracking=True,
+                                    help="รายวัน: ช่อง Wage คือค่าจ้างต่อวัน สัญญาที่พิมพ์เขียน \"วันละ\" แทน \"เดือนละ\"")
     probation_days = fields.Integer(
         string="ทดลองงาน (วัน)", default=119,
         help="กฎหมายแรงงานให้เลิกจ้างโดยไม่ต้องจ่ายค่าชดเชยได้ภายใน 119 วัน "
@@ -47,6 +50,17 @@ class HrContract(models.Model):
                 raise ValidationError(_(
                     "สัญญาของ %s เป็นแบบมีกำหนดระยะเวลา ต้องใส่วันสิ้นสุดสัญญา",
                     contract.employee_id.name or contract.name))
+
+    # onchange ทำงานเฉพาะในหน้าจอ: สัญญาที่โค้ดสร้าง (ปุ่ม "เริ่มงาน") เคยไม่มีวันครบทดลองงานเลย
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get("trial_date_end") and vals.get("date_start"):
+                days = vals.get("probation_days", self._fields["probation_days"].default(self))
+                if days and days > 0:
+                    start = fields.Date.to_date(vals["date_start"])
+                    vals["trial_date_end"] = start + timedelta(days=days - 1)
+        return super().create(vals_list)
 
     @api.onchange("date_start", "probation_days")
     def _onchange_probation_days(self):

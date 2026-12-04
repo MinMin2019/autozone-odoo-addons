@@ -13,4 +13,44 @@
                  autozone_org_chart ที่เดียว; ข้อมูลเดิมยังเก็บในฐาน (ฟิลด์ไม่ถูกลบ) จนกว่า HR ตรวจรายการที่ไม่ตรงเสร็จ -->
         </field>
     </record>
+
+    <record id="view_employee_form_az_payroll_external" model="ir.ui.view">
+        <field name="name">hr.employee.form.az.payroll.external</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='hr_settings']//field[@name='employee_type']" position="after">
+                <field name="az_payroll_external" groups="hr_payroll.group_hr_payroll_user"/>
+                <field name="az_payment_method" groups="hr_payroll.group_hr_payroll_user"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_employee_filter_az_payroll_external" model="ir.ui.view">
+        <field name="name">hr.employee.search.az.payroll.external</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <filter name="az_payroll_external" string="จ่ายเงินเดือนนอกระบบ"
+                        domain="[('az_payroll_external', '=', True)]" groups="hr_payroll.group_hr_payroll_user"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_employee_form_az_payroll_split" model="ir.ui.view">
+        <field name="name">hr.employee.form.az.payroll.split</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='hr_settings']/group" position="after">
+                <group string="การลงบัญชีเงินเดือน" name="az_payroll_split_group"
+                       groups="hr_payroll.group_hr_payroll_user">
+                    <field name="az_payroll_split_analytic_ids" widget="many2many_tags"
+                           options="{'no_create': True}"/>
+                    <field name="az_payroll_remainder_analytic_id" options="{'no_create': True}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
 </odoo>

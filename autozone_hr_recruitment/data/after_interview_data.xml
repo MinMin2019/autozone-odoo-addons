@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- noupdate: HR แก้ข้อความได้ที่ Settings › Technical › Email Templates โดยอัปเกรดโมดูลไม่ทับ -->
+    <data noupdate="1">
+        <record id="mail_template_onboard" model="mail.template">
+            <field name="name">สรรหา: แจ้งผลผ่านและนัดเริ่มงาน (ถึงผู้สมัคร)</field>
+            <field name="model_id" ref="hr_recruitment.model_hr_applicant"/>
+            <field name="subject">{{ 'เปลี่ยนนัดเริ่มงาน' if ctx.get('az_again') else 'แจ้งผลการคัดเลือก: ผ่าน' }} ตำแหน่ง {{ object.job_id.name or '' }} · {{ object.company_id.name or user.company_id.name }}</field>
+            <field name="email_from">{{ (object.company_id.email or user.company_id.email or user.email_formatted) }}</field>
+            <field name="email_to">{{ object.email_from }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-size: 15px; line-height: 1.7;">
+    <p>เรียน คุณ<t t-out="object.partner_name or ''"/></p>
+    <p t-if="ctx.get('az_again')">บริษัทฯ ขอ<b>เปลี่ยนวันเวลานัดเริ่มงาน</b> ตำแหน่ง <b t-out="object.job_id.name or ''"/> เป็นดังนี้</p>
+    <p t-else="">ยินดีด้วย ท่าน<b>ผ่านการคัดเลือก</b>เข้าทำงานในตำแหน่ง <b t-out="object.job_id.name or ''"/>
+        บริษัทฯ ขอนัดท่านเริ่มงานตามรายละเอียดนี้</p>
+    <table style="border-collapse: collapse; margin: 8px 0 12px 0;">
+        <tr><td style="padding: 3px 14px 3px 0; color: #555;">วันเริ่มงาน</td>
+            <td style="padding: 3px 0;"><b t-out="object.az_start_date_text()"/>
+                <t t-if="object.az_report_time"> เวลา <b t-out="object.az_report_time"/> น.</t></td></tr>
+        <tr t-if="object.az_report_location"><td style="padding: 3px 14px 3px 0; color: #555;">สถานที่รายงานตัว</td>
+            <td style="padding: 3px 0;"><t t-out="object.az_report_location"/></td></tr>
+        <tr t-if="object.az_report_contact"><td style="padding: 3px 14px 3px 0; color: #555;">ติดต่อ</td>
+            <td style="padding: 3px 0;"><t t-out="object.az_report_contact"/></td></tr>
+        <tr t-if="object.az_report_bring"><td style="padding: 3px 14px 3px 0; color: #555; vertical-align: top;">กรุณานำมา</td>
+            <td style="padding: 3px 0; white-space: pre-line;" t-out="object.az_report_bring"/></tr>
+    </table>
+    <p>หากไม่สะดวกตามวันดังกล่าว กรุณาติดต่อกลับหรือตอบกลับอีเมลนี้โดยเร็ว</p>
+    <p>ขอแสดงความนับถือ<br/>ฝ่ายทรัพยากรบุคคล<br/><t t-out="object.company_id.name or user.company_id.name"/></p>
+</div>
+            </field>
+        </record>
+
+        <!-- ใช้กับหน้าต่าง Refuse ของ Odoo (ส่งผ่าน message_post_with_source จึงใช้ partner_to แบบเดียวกับ template ของ Odoo) -->
+        <record id="mail_template_not_selected" model="mail.template">
+            <field name="name">สรรหา: ไม่ผ่านการคัดเลือก (ถึงผู้สมัคร)</field>
+            <field name="model_id" ref="hr_recruitment.model_hr_applicant"/>
+            <field name="subject">ผลการพิจารณาใบสมัคร ตำแหน่ง {{ object.job_id.name or '' }} · {{ object.company_id.name or user.company_id.name }}</field>
+            <field name="email_from">{{ (object.company_id.email or user.company_id.email or user.email_formatted) }}</field>
+            <field name="email_to">{{ (not object.partner_id and object.email_from or '') }}</field>
+            <field name="partner_to">{{ object.partner_id.id or '' }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-size: 15px; line-height: 1.7;">
+    <p>เรียน คุณ<t t-out="object.partner_name or ''"/></p>
+    <p>ขอขอบคุณที่ท่านให้ความสนใจและสละเวลาสมัครงานในตำแหน่ง <b t-out="object.job_id.name or ''"/> กับบริษัทฯ</p>
+    <p>หลังจากพิจารณาอย่างรอบคอบแล้ว บริษัทฯ เสียใจที่ต้องแจ้งว่าในครั้งนี้ท่านยังไม่ได้รับการคัดเลือก
+       บริษัทฯ จะเก็บข้อมูลของท่านไว้ และอาจติดต่อกลับหากมีตำแหน่งที่เหมาะสมในอนาคต</p>
+    <p>ขออวยพรให้ท่านประสบความสำเร็จในหน้าที่การงาน</p>
+    <p>ขอแสดงความนับถือ<br/>ฝ่ายทรัพยากรบุคคล<br/><t t-out="object.company_id.name or user.company_id.name"/></p>
+</div>
+            </field>
+        </record>
+
+        <record id="refuse_reason_not_selected" model="hr.applicant.refuse.reason">
+            <field name="name">ไม่ผ่านการคัดเลือก</field>
+            <field name="template_id" ref="mail_template_not_selected"/>
+            <field name="sequence">1</field>
+        </record>
+    </data>
+</odoo>

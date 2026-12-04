@@ -17,6 +17,14 @@
         <field name="comment">ช่วงเริ่มใช้งาน: กดอนุมัติแทนผู้อนุมัติตัวจริงได้ทุกขั้น ระบบบันทึกในใบนั้นว่าอนุมัติแทนใคร</field>
     </record>
 
+    <!-- Supervisors who only sign HR paperwork: the home screen shows the
+         งานบุคคล app and nothing else (see models/ir_ui_menu.py). -->
+    <record id="group_hr_app_only" model="res.groups">
+        <field name="name">เห็นเฉพาะแอปงานบุคคล (หน้าแรกมีแอปเดียว)</field>
+        <field name="category_id" ref="module_category_autozone_hr"/>
+        <field name="comment">ติ๊กให้หัวหน้าที่เข้า Odoo แค่เพื่อขอ/อนุมัติงานบุคคล หน้าแรกจะเหลือแอป "งานบุคคล" แอปเดียว (ไม่มีผลกับ Admin)</field>
+    </record>
+
     <!-- Everyone sees the requests they are part of: as requester, as an
          approver, or because they keyed it in. HR sees all of them. -->
     <record id="rule_manpower_request_involved" model="ir.rule">

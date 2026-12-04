@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hr_user_import_form" model="ir.ui.view">
+        <field name="name">hr.user.import.form</field>
+        <field name="model">hr.user.import</field>
+        <field name="arch" type="xml">
+            <form string="นำเข้าผู้ใช้จาก Excel">
+                <field name="state" invisible="1"/>
+                <div invisible="state != 'upload'">
+                    <p>1) ดาวน์โหลด template กรอกรายชื่อ (รหัสพนักงาน · อีเมล/login · บทบาท) 2) อัปโหลด 3) ตรวจรายการ แล้วกดยืนยัน
+                        — ยังไม่มีอะไรถูกสร้างจนกว่าจะกดยืนยัน</p>
+                    <group>
+                        <field name="file" filename="filename"/>
+                        <field name="filename" invisible="1"/>
+                    </group>
+                </div>
+                <div invisible="state == 'upload'">
+                    <div class="alert alert-info" role="alert" invisible="state != 'preview'">
+                        จะสร้างบัญชีใหม่ <b><field name="count_create" readonly="1" class="oe_inline"/></b> คน
+                        (= license เพิ่ม) · ผูกบัญชีเดิม <field name="count_link" readonly="1" class="oe_inline"/> คน ·
+                        ข้าม <field name="count_skip" readonly="1" class="oe_inline"/> คน — แก้คอลัมน์ "ทำอะไร" ได้ก่อนยืนยัน
+                    </div>
+                    <div class="alert alert-success" role="alert" invisible="state != 'done'">
+                        เสร็จแล้ว ดูผลแต่ละคนในคอลัมน์ "ผล" หรือดาวน์โหลดไฟล์สรุป:
+                        <field name="result_file" filename="result_filename" readonly="1" class="oe_inline"/>
+                        <field name="result_filename" invisible="1"/>
+                    </div>
+                    <field name="line_ids" readonly="state == 'done'">
+                        <list editable="bottom" create="0" delete="0"
+                              decoration-success="action == 'create'" decoration-info="action == 'link'" decoration-muted="action == 'skip'">
+                            <field name="row" readonly="1"/>
+                            <field name="code" readonly="1"/>
+                            <field name="employee_id" readonly="1"/>
+                            <field name="login" readonly="1"/>
+                            <field name="role" readonly="1"/>
+                            <field name="send_reset" readonly="1"/>
+                            <field name="action"/>
+                            <field name="user_id" options="{'no_create': True}" readonly="action != 'link'"/>
+                            <field name="reason" readonly="1"/>
+                            <field name="result" readonly="1" column_invisible="parent.state != 'done'"/>
+                            <field name="password" readonly="1" column_invisible="parent.state != 'done'"/>
+                        </list>
+                    </field>
+                </div>
+                <footer>
+                    <button name="action_preview" type="object" string="อ่านไฟล์ / ตรวจรายการ" class="btn-primary"
+                            invisible="state != 'upload'"/>
+                    <button name="action_download_template" type="object" string="ดาวน์โหลด template"
+                            invisible="state != 'upload'"/>
+                    <button name="action_confirm" type="object" string="ยืนยันสร้าง / ผูกบัญชี" class="btn-primary"
+                            invisible="state != 'preview'"
+                            confirm="สร้างบัญชีตามรายการ? บัญชีใหม่แต่ละคน = license Odoo เพิ่ม 1"/>
+                    <button special="cancel" string="ปิด"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hr_user_import" model="ir.actions.act_window">
+        <field name="name">นำเข้าผู้ใช้จาก Excel</field>
+        <field name="res_model">hr.user.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- สร้างบัญชีภายใน = license + สิทธิ์ HR -> งานผู้ดูแลระบบ ไม่ใช่งานบุคคล
+         เมนูอยู่ที่ Settings › Users & Companies เท่านั้น (เดิมอยู่แถบบนของแอปงานบุคคล + Employees › Configuration) -->
+    <menuitem id="menu_hr_user_import_settings" name="นำเข้าผู้ใช้จาก Excel" action="action_hr_user_import"
+              parent="base.menu_users" sequence="90" groups="base.group_erp_manager"/></odoo>

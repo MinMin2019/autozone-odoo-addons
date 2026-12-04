@@ -1,4 +1,5 @@
 from odoo import _, api, fields, models
+from odoo.exceptions import UserError, ValidationError
 
 
 class ManpowerRequest(models.Model):
@@ -17,13 +18,33 @@ class ManpowerRequest(models.Model):
         first draft and does nothing.
         """
         employee = employee.sudo()
-        department, job = employee.department_id, employee.job_id
+        job = employee.job_id
+        # ใบขอต้องใช้แผนกของตำแหน่ง (constraint _check_job_department): ผู้จัดการฝ่ายมักนั่งในแผนกย่อย
+        # เช่น "แผนกสำนักงานโรงงาน" แต่ตำแหน่งอยู่ใต้ "ฝ่ายโรงงานพ่นสีฯ" — เดิมสร้างไม่ได้และพาให้อนุมัติใบลาออกล้ม
+        department = job.department_id or employee.department_id
         if not department or not job:
             return self.browse()   # acting stand-ins and people outside the structure
         existing = self.sudo().search([("replace_employee_ids", "in", employee.ids), ("state", "!=", "cancel")], limit=1)
         if existing:
             return existing
-        requester = department.manager_id or employee.parent_id or employee
+        try:
+            # savepoint: ร่างอัตโนมัติสร้างไม่ได้ด้วยเหตุผลใดก็ตาม ต้องไม่ทำให้การอนุมัติใบลาออก/ลงลาออกล้ม
+            with self.env.cr.savepoint():
+                return self._az_create_replacement(employee, department, job, date_needed, note, resignation)
+        except (UserError, ValidationError) as error:
+            hr = self.env["autozone.manpower.approver"].hr_people("hr.group_hr_manager")[:1]
+            target = resignation or employee
+            target._message_log(body=_("สร้างร่างใบขอทดแทนอัตโนมัติไม่ได้: %s · ให้ HR สร้างใบขอทดแทนเอง", error))
+            if hr and resignation:
+                resignation._todo(hr, _("สร้างใบขอทดแทน %s เอง (ระบบสร้างอัตโนมัติไม่ได้)", employee.name))
+            return self.browse()
+
+    def _az_create_replacement(self, employee, department, job, date_needed, note, resignation):
+        requester = department.manager_id
+        if not requester or requester == employee:
+            # คนลาออกเป็นผู้จัดการของแผนกนั้นเอง -> ให้หัวหน้าของเขา (หรือผู้จัดการแผนกแม่) เป็นผู้ขอ
+            requester = (employee.parent_id if employee.parent_id != employee else False) or department.parent_id.manager_id
+        requester = requester or employee
         contract = employee.contract_id
         request = self.sudo().create({
             "request_type": "replacement",
@@ -38,7 +59,7 @@ class ManpowerRequest(models.Model):
             "resignation_id": resignation.id if resignation else False,
         })
         A = self.env["autozone.manpower.approver"]
-        user = A._user_of(requester) or request._hr_responsible()
+        user = (A._user_of(requester) if requester != employee else False) or request._hr_responsible()
         request._todo(user, _("ตรวจใบขอทดแทน %(no)s (%(who)s ลาออก) แล้วกดส่งอนุมัติ", no=request.name, who=employee.name),
                       _("ไม่ต้องการคนแทน กดยกเลิกใบขอได้"))
         request._message_log(body=_("สร้างร่างอัตโนมัติจากการลาออกของ %s", employee.name))

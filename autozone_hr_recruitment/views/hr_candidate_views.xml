@@ -51,6 +51,7 @@
                             <group>
                                 <field name="az_education"/>
                                 <field name="az_school"/>
+                                <field name="az_study_field"/>
                             </group>
                             <group>
                                 <field name="az_gpa"/>

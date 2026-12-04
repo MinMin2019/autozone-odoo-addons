@@ -1,6 +1,7 @@
 import re
 
 from . import models
+from . import wizard
 
 _THAI = re.compile(r"[\u0E00-\u0E7F]")
 
@@ -19,3 +20,6 @@ def post_init_hook(env):
     # The migration for 18.0.1.2.0 only runs on an upgrade; a fresh install
     # needs the same one-off pass over the existing addresses.
     env["hr.employee"].with_context(active_test=False).search([])._az_normalize_private_address()
+    # Same for the อำเภอ/ตำบล tables and the addresses typed before them.
+    env["autozone.th.district"]._az_load()
+    env["hr.employee"].with_context(active_test=False).search([])._az_match_th_address()

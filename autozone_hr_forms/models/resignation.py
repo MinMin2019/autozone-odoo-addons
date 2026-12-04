@@ -1,5 +1,6 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools.misc import clean_context
 
 RETURN = [("returned", "คืนแล้ว"), ("not_returned", "ยังไม่ได้คืน"), ("never", "ยังไม่เคยได้")]
 STEPS = [("manager", "ผู้จัดการ"), ("gm", "GM"), ("hr", "แผนกบุคคล"), ("md", "กรรมการผู้จัดการ")]
@@ -40,8 +41,22 @@ class HrResignation(models.Model):
     hr_date = fields.Date(string="แผนกบุคคล ลงวันที่", readonly=True, copy=False)
     md_date = fields.Date(string="กรรมการผู้จัดการ ลงวันที่", readonly=True, copy=False)
     reject_reason = fields.Text(string="เหตุผลที่ไม่อนุมัติ", readonly=True, copy=False)
-    is_my_turn = fields.Boolean(compute="_compute_is_my_turn")
+    is_my_turn = fields.Boolean(compute="_compute_is_my_turn", search="_search_is_my_turn")
     manpower_request_id = fields.Many2one("hr.manpower.request", string="ใบขอทดแทน", readonly=True, copy=False)
+    # ---- ผู้รักษาการแทน (หัวหน้า/ผู้จัดการที่ลาออก) — HR 17 พ.ย. 2569
+    is_head = fields.Boolean(string="เป็นหัวหน้า/ผู้จัดการ", compute="_compute_is_head",
+                             help="มีลูกน้องในผัง หรือเป็นผู้จัดการของแผนก/สาขา -> ต้องระบุผู้รักษาการแทน")
+    acting_employee_id = fields.Many2one(
+        "hr.employee", string="ผู้รักษาการแทน", tracking=True, copy=False,
+        domain="[('id', '!=', employee_id)]",
+        help="ตอนลงลาออกในระบบ: ลูกน้องและตำแหน่งผู้จัดการแผนกย้ายไปที่ผู้รักษาการ "
+             "งานอนุมัติ/ประเมินจะไปหาผู้รักษาการจนกว่าจะปิดรักษาการ")
+    acting_has_user = fields.Boolean(compute="_compute_is_head")
+    acting_stub_id = fields.Many2one("hr.employee", string="ตำแหน่งรักษาการในผัง", readonly=True, copy=False)
+    acting_state = fields.Selection([("none", "-"), ("active", "กำลังรักษาการ"), ("ended", "ปิดรักษาการแล้ว")],
+                                    string="สถานะรักษาการ", default="none", readonly=True, copy=False, tracking=True)
+    acting_end_employee_id = fields.Many2one("hr.employee", string="ผู้รับตำแหน่งจริง", copy=False,
+                                             help="คนที่มาแทนตำแหน่งนี้ ตอนกดปิดรักษาการ ลูกน้องจะย้ายไปหาคนนี้")
 
     # --- บันทึกแบบสำรวจพนักงานลาออก: ส่วน HR -------------------------------------
     uniform_shirt = fields.Selection(RETURN, string="ชุดฟอร์ม เสื้อ")
@@ -79,10 +94,91 @@ class HrResignation(models.Model):
                                           rec.igarage_user, rec.tools, rec.other_expense,
                                           rec.hr_checker_id, rec.acc_checker_id])
 
+    @api.depends("employee_id", "acting_employee_id")
+    def _compute_is_head(self):
+        Dept = self.env["hr.department"].sudo()
+        for rec in self:
+            emp = rec.employee_id.sudo()
+            rec.is_head = bool(emp) and bool(emp.child_ids or Dept.search_count([("manager_id", "=", emp.id)]))
+            rec.acting_has_user = bool(self.env["autozone.manpower.approver"]._user_of(rec.acting_employee_id))
+
+    # ------------------------------------------------------------------ acting
+    def _az_check_acting(self):
+        for rec in self:
+            if rec.is_head and not rec.acting_employee_id:
+                raise UserError(_("%s เป็นหัวหน้า/ผู้จัดการ ต้องระบุ \"ผู้รักษาการแทน\" ก่อนอนุมัติ", rec.employee_id.name))
+            if rec.acting_employee_id == rec.employee_id:
+                raise UserError(_("ผู้รักษาการแทนต้องไม่ใช่คนที่ลาออก"))
+
+    def _az_apply_acting(self):
+        """ก่อน Odoo archive คนลาออก (archive จะล้างหัวหน้าของลูกน้องทุกคน):
+        สร้างตำแหน่ง "<ผู้รักษาการ> (รักษาการ<ตำแหน่ง>)" ในผัง แล้วย้ายลูกน้อง + ผู้จัดการแผนกไปที่ตำแหน่งนั้น
+        ใช้แบบเดียวกับตำแหน่งรักษาการเดิมในผัง — สายอนุมัติเห็นผ่านชื่อไปหาบัญชีของผู้รักษาการ"""
+        # หน้าลงลาออกของ Odoo ส่ง default_employee_id มาใน context -> สร้าง hr.employee พัง (resource.employee_id)
+        ctx = clean_context(self.env.context)
+        Emp = self.env["hr.employee"].sudo().with_context(ctx)
+        Dept = self.env["hr.department"].sudo().with_context(ctx)
+        for rec in self.sudo():
+            if not rec.acting_employee_id or rec.acting_state == "active":
+                continue
+            rec = rec.with_context(ctx)
+            leaver = rec.employee_id
+            acting = rec.acting_employee_id
+            job = leaver.job_id.name or leaver.job_title or ""
+            stub = Emp.create({
+                "name": "%s (รักษาการ%s)" % (acting.name, job),
+                "job_id": leaver.job_id.id,
+                "job_title": "รักษาการ" + job if job else "รักษาการ",
+                "department_id": leaver.department_id.id,
+                "parent_id": leaver.parent_id.id if leaver.parent_id != leaver else False,
+                "company_id": leaver.company_id.id,
+                "az_acting_resignation_id": rec.id,
+            })
+            kids = leaver.child_ids
+            depts = Dept.search([("manager_id", "=", leaver.id)])
+            kids.write({"parent_id": stub.id})
+            depts.write({"manager_id": stub.id})
+            rec.write({"acting_stub_id": stub.id, "acting_state": "active"})
+            rec._message_log(body=_("เริ่มรักษาการ: %(a)s แทน %(l)s · ย้ายลูกน้อง %(k)s คน · ผู้จัดการแผนก %(d)s",
+                                    a=acting.name, l=leaver.name, k=len(kids),
+                                    d=", ".join(depts.mapped("name")) or "-"))
+        self.env["hr.probation"].with_context(clean_context(self.env.context))._az_refresh_people()
+
+    def action_end_acting(self):
+        """มีคนรับตำแหน่งจริงแล้ว: ย้ายลูกน้อง/ผู้จัดการแผนกจากตำแหน่งรักษาการไปที่คนนั้น แล้วปิดตำแหน่งรักษาการ"""
+        Dept = self.env["hr.department"].sudo()
+        for rec in self.sudo():
+            if rec.acting_state != "active":
+                raise UserError(_("ใบนี้ไม่ได้อยู่ระหว่างรักษาการ"))
+            new = rec.acting_end_employee_id
+            if not new:
+                raise UserError(_("เลือก \"ผู้รับตำแหน่งจริง\" ก่อนกดปิดรักษาการ"))
+            stub = rec.acting_stub_id
+            kids = stub.child_ids - new
+            depts = Dept.search([("manager_id", "=", stub.id)])
+            kids.write({"parent_id": new.id})
+            depts.write({"manager_id": new.id})
+            if stub.parent_id and new.parent_id != stub.parent_id and new != stub.parent_id:
+                new.parent_id = stub.parent_id
+            stub.with_context(no_wizard=True).action_archive()
+            rec.acting_state = "ended"
+            rec._message_log(body=_("ปิดรักษาการ: %(n)s รับตำแหน่ง · ย้ายลูกน้อง %(k)s คน", n=new.name, k=len(kids)))
+        self.env["hr.probation"].with_context(clean_context(self.env.context))._az_refresh_people()
+        return True
+
     def _compute_is_my_turn(self):
         for rec in self:
             rec.is_my_turn = rec._approver() == self.env.user if rec.state in ("manager", "gm", "md") else (
                 rec.state == "hr" and self.env.user.has_group("hr.group_hr_user"))
+
+    def _search_is_my_turn(self, operator, value):
+        uid = self.env.uid
+        mine = ["|", "|", "&", ("state", "=", "manager"), ("manager_user_id", "=", uid),
+                "&", ("state", "=", "gm"), ("gm_user_id", "=", uid),
+                "&", ("state", "=", "md"), ("md_user_id", "=", uid)]
+        if self.env.user.has_group("hr.group_hr_user"):
+            mine = ["|", ("state", "=", "hr")] + mine
+        return mine if (operator == "=") == bool(value) else ["!"] + mine
 
     @api.constrains("date_effective", "date_last_day", "date_written")
     def _check_dates(self):
@@ -164,6 +260,8 @@ class HrResignation(models.Model):
         order = [s for s, _label in STEPS]
         for rec in self.filtered(lambda r: r.state in order):
             rec._check_turn()
+            if rec.state == "manager":
+                rec._az_check_acting()
             rec.activity_ids.action_feedback(feedback=_("อนุมัติ"))
             step = rec.state
             vals = {step + "_date": fields.Date.context_today(self)}
@@ -231,8 +329,13 @@ class HrDepartureWizard(models.TransientModel):
     _inherit = "hr.departure.wizard"
 
     def action_register_departure(self):
-        res = super().action_register_departure()
         rid = self.env.context.get("az_resignation_id")
+        if rid:
+            # ต้องก่อน super(): archive คนลาออกจะล้างหัวหน้าของลูกน้องทุกคน
+            resignation = self.env["hr.resignation"].browse(rid).sudo()
+            resignation._az_check_acting()
+            resignation._az_apply_acting()
+        res = super().action_register_departure()
         if rid:
             self.env["hr.resignation"].browse(rid).sudo().state = "done"
         else:

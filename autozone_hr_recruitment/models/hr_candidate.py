@@ -43,7 +43,7 @@ class HrCandidate(models.Model):
     az_facebook = fields.Char(string="Facebook")
 
     # 2. สถานะทางครอบครัว
-    az_marital = fields.Selection([("single", "โสด"), ("married", "สมรส"), ("divorced", "หย่า")],
+    az_marital = fields.Selection([("single", "โสด"), ("married", "สมรส"), ("divorced", "หย่าร้าง")],
                                   string="สถานะทางครอบครัว")
     az_marriage_registered = fields.Selection([("yes", "จดทะเบียนสมรส"), ("no", "ไม่ได้จดทะเบียน")],
                                               string="การจดทะเบียน")
@@ -67,6 +67,7 @@ class HrCandidate(models.Model):
          ("master", "ปริญญาโท"), ("doctor", "ปริญญาเอก"), ("other", "อื่น ๆ")],
         string="วุฒิการศึกษา")
     az_school = fields.Char(string="สถานศึกษาสูงสุด")
+    az_study_field = fields.Char(string="สาขาวิชา")
     az_gpa = fields.Char(string="เกรดเฉลี่ย")
 
     # 5. ประวัติการทำงาน
@@ -82,7 +83,7 @@ class HrCandidate(models.Model):
     az_craft_spray = fields.Selection(CRAFT_LEVELS, string="พ่นสี")
     az_craft_polish = fields.Selection(CRAFT_LEVELS, string="ขัดสี")
     az_trade_test_level = fields.Char(string="สอบระดับฝีมือ: ระดับ")
-    az_trade_test_field = fields.Char(string="สาขาวิชา")
+    az_trade_test_field = fields.Char(string="สอบระดับฝีมือ: สาขา")
     az_trade_test_institute = fields.Char(string="สถาบัน")
 
     # 6. ความสามารถทางภาษา
@@ -136,6 +137,7 @@ class HrCandidate(models.Model):
             "emergency_phone": self.az_emergency_phone,
             "certificate": certificate,
             "study_school": self.az_school,
+            "study_field": self.az_study_field,
             "az_line_id": self.az_line_id,
             "az_facebook": self.az_facebook,
             "az_military": self.az_military,

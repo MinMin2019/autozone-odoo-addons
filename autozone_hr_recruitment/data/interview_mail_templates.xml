@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- noupdate: HR แก้ข้อความได้ที่ Settings › Technical › Email Templates โดยอัปเกรดโมดูลไม่ทับ -->
+    <data noupdate="1">
+        <record id="mail_template_interview_invite" model="mail.template">
+            <field name="name">สรรหา: นัดสัมภาษณ์ (ถึงผู้สมัคร)</field>
+            <field name="model_id" ref="hr_recruitment.model_hr_applicant"/>
+            <field name="subject">{{ ('เลื่อนนัด' if ctx.get('az_reschedule') else 'นัด') + ('สัมภาษณ์เบื้องต้น (First Interview)' if object.az_interview_round == 'first' else 'สัมภาษณ์งาน') }} ตำแหน่ง {{ object.job_id.name or '' }} · {{ object.company_id.name or user.company_id.name }}</field>
+            <field name="email_from">{{ (object.company_id.email or user.company_id.email or user.email_formatted) }}</field>
+            <field name="email_to">{{ object.email_from }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-size: 15px; line-height: 1.7;">
+    <p>เรียน คุณ<t t-out="object.partner_name or ''"/></p>
+    <t t-set="what" t-value="'สัมภาษณ์เบื้องต้น (First Interview)' if object.az_interview_round == 'first' else 'สัมภาษณ์งาน'"/>
+    <p t-if="ctx.get('az_reschedule')">บริษัทฯ ขอ<b>เลื่อนนัด<t t-out="what"/></b> ตำแหน่ง <b t-out="object.job_id.name or ''"/> เป็นวันเวลาใหม่ดังนี้</p>
+    <p t-elif="object.az_interview_round == 'first'">ขอบคุณที่สมัครงานกับเรา บริษัทฯ ขอนัด<b>สัมภาษณ์เบื้องต้น (First Interview)</b>
+        ตำแหน่ง <b t-out="object.job_id.name or ''"/> เพื่อพูดคุยและทำความรู้จักก่อนนัดสัมภาษณ์งาน ตามรายละเอียดนี้</p>
+    <p t-else="">ขอบคุณที่สมัครงานกับเรา บริษัทฯ ขอเชิญท่านมา<b>สัมภาษณ์งาน</b> ตำแหน่ง <b t-out="object.job_id.name or ''"/> ตามรายละเอียดนี้</p>
+    <table style="border-collapse: collapse; margin: 8px 0 12px 0;">
+        <tr><td style="padding: 3px 14px 3px 0; color: #555;">วันเวลา</td>
+            <td style="padding: 3px 0;"><b t-out="object.az_interview_when_text()"/>
+                <t t-if="object.az_interview_duration_text()"> (<t t-out="object.az_interview_duration_text()"/>)</t></td></tr>
+        <tr t-if="object.az_interview_mode == 'onsite'"><td style="padding: 3px 14px 3px 0; color: #555;">สถานที่</td>
+            <td style="padding: 3px 0;"><t t-out="object.az_interview_location or ''"/>
+                <t t-if="object.az_interview_map_url()"><br/><a t-att-href="object.az_interview_map_url()">เปิดแผนที่</a></t></td></tr>
+        <tr t-if="object.az_interview_mode == 'phone'"><td style="padding: 3px 14px 3px 0; color: #555;">รูปแบบ</td>
+            <td style="padding: 3px 0;">ทางโทรศัพท์ — เจ้าหน้าที่จะโทรหาท่านที่เบอร์ <b t-out="object.partner_phone or ''"/>
+                กรุณาเตรียมรับสายตามเวลานัด</td></tr>
+        <tr t-if="object.az_interview_mode == 'online'"><td style="padding: 3px 14px 3px 0; color: #555;">สัมภาษณ์ออนไลน์</td>
+            <td style="padding: 3px 0;"><a t-att-href="object.az_interview_url" t-out="object.az_interview_url or ''"/></td></tr>
+        <tr t-if="object.az_interview_bring"><td style="padding: 3px 14px 3px 0; color: #555; vertical-align: top;">กรุณาเตรียม</td>
+            <td style="padding: 3px 0; white-space: pre-line;" t-out="object.az_interview_bring"/></tr>
+    </table>
+    <p>หากไม่สะดวกตามวันเวลาดังกล่าว กรุณาติดต่อกลับ<t t-if="object.company_id.phone or user.company_id.phone"> โทร <t t-out="object.company_id.phone or user.company_id.phone"/></t> หรือตอบกลับอีเมลนี้</p>
+    <p>ขอแสดงความนับถือ<br/>ฝ่ายทรัพยากรบุคคล<br/><t t-out="object.company_id.name or user.company_id.name"/></p>
+</div>
+            </field>
+        </record>
+
+        <record id="mail_template_interview_cancel" model="mail.template">
+            <field name="name">สรรหา: ยกเลิกนัดสัมภาษณ์ (ถึงผู้สมัคร)</field>
+            <field name="model_id" ref="hr_recruitment.model_hr_applicant"/>
+            <field name="subject">ยกเลิกนัดสัมภาษณ์ ตำแหน่ง {{ object.job_id.name or '' }} · {{ object.company_id.name or user.company_id.name }}</field>
+            <field name="email_from">{{ (object.company_id.email or user.company_id.email or user.email_formatted) }}</field>
+            <field name="email_to">{{ object.email_from }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-size: 15px; line-height: 1.7;">
+    <p>เรียน คุณ<t t-out="object.partner_name or ''"/></p>
+    <p>บริษัทฯ ขอ<b>ยกเลิกนัดสัมภาษณ์</b> ตำแหน่ง <b t-out="object.job_id.name or ''"/>
+       <t t-if="object.az_interview_when_text()"> ที่นัดไว้<t t-out="object.az_interview_when_text()"/></t>
+       ขออภัยในความไม่สะดวก ฝ่ายบุคคลจะติดต่อท่านอีกครั้งหากมีความคืบหน้า</p>
+    <p>ขอแสดงความนับถือ<br/>ฝ่ายทรัพยากรบุคคล<br/><t t-out="object.company_id.name or user.company_id.name"/></p>
+</div>
+            </field>
+        </record>
+    </data>
+</odoo>

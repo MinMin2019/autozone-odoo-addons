@@ -10,12 +10,14 @@
         <field name="name">Autozone Employment Contract (A4)</field>
         <field name="format">A4</field>
         <field name="orientation">Portrait</field>
-        <field name="margin_top">32</field>
-        <field name="margin_bottom">20</field>
-        <field name="margin_left">22</field>
-        <field name="margin_right">20</field>
+        <!-- ระยะวัดจากต้นฉบับ HR (สัญญาจ้างงาน.pdf): ขอบซ้าย 19 มม. ขวา 17 มม. บนกระดาษ (ตั้ง 15.5/14.5 เพราะ wkhtmltopdf เพิ่มให้เองราว 3 มม.) เนื้อหาเริ่ม 35 มม.
+             โลโก้ + เส้นคู่ชิดขอบซ้ายเดียวกับเนื้อหาทุกหน้า · ขอบล่างเผื่อเลขหน้าไม่ให้ข้อความทับ -->
+        <field name="margin_top">35</field>
+        <field name="margin_bottom">22</field>
+        <field name="margin_left">15.5</field>
+        <field name="margin_right">14.5</field>
         <field name="header_line" eval="False"/>
-        <field name="header_spacing">26</field>
+        <field name="header_spacing">22</field>
         <field name="dpi">90</field>
     </record>
 
@@ -47,9 +49,10 @@
                 <div class="header">
                     <style>
                         .az-head { font-family: 'Sarabun', sans-serif; }
-                        .az-head img { height: 60px; }
-                        .az-rule { border-top: 3px solid #8c8c8c; border-bottom: 1px solid #8c8c8c;
-                                   height: 2px; width: 80%; margin: 6px auto 0 auto; }
+                        .az-head { margin: 0; padding: 0; text-align: left; }
+                        .az-head img { height: 18.5mm; display: block; margin: 0; }
+                        .az-rule { border-top: 5px solid #666; border-bottom: 2px solid #666;
+                                   height: 3px; width: 83%; margin: 4mm 0 0 0; }
                     </style>
                     <div class="az-head">
                         <img t-if="company.logo" t-att-src="image_data_uri(company.logo)"/>
@@ -62,6 +65,9 @@
                         .az-doc { font-family: 'Sarabun', sans-serif; font-size: 14.5px; line-height: 1.75; color: #000; }
                         .az-doc h2 { text-align: center; font-size: 17px; font-weight: 700; margin: 4px 0 2px 0; }
                         .az-doc p { margin: 0 0 2px 0; text-align: left; }
+                        /* wkhtmltopdf ตัดบรรทัดกลางตัวอักษรตรงรอยต่อหน้า (สระ/วรรณยุกต์บรรทัดถัดไปโผล่เหนือเลขหน้า)
+                           -> ไม่แบ่งย่อหน้าข้ามหน้า ย่อหน้ายาวสุดในสัญญาราว 7 บรรทัด */
+                        .az-doc p, .az-doc h2 { page-break-inside: avoid; }
                         .az-doc .ind { text-indent: 14mm; }
                         .az-doc .ind2 { padding-left: 14mm; }
                         .az-doc .ind3 { padding-left: 26mm; }
@@ -117,7 +123,7 @@
                                 <b>สังกัด</b> <t t-call="autozone_hr_employee.az_fill"><t t-set="v" t-value="o.department_id.name"/><t t-set="w" t-value="12"/></t>
                                 <b>มี​ใน​วัน​ทำสัญญา​นี้​ลูกจ้าง​ได้​ทราบ​กฎ ระเบียบ ข้อบังคับ การทำงาน​ของ​นายจ้าง​เป็นที่​เข้าใจ​ดีแล้ว​ให้​ลูกจ้าง​เริ่ม​ปฏิบัติงาน​ตั้งแต่​วันที่</b>
                                 <t t-call="autozone_hr_employee.az_fill"><t t-set="v" t-value="o.az_thai_date(o.date_start)"/><t t-set="w" t-value="35"/></t></p>
-                            <p class="ind">ข้อ 2. นายจ้าง​ตกลง​ให้​ค่าจ้าง และ​ลูกจ้าง​ตกลง​รับ​ค่าจ้าง​ดังนี้ ใน​ระหว่าง​ปฏิบัติงาน จะ​จ่ายเงินเดือน​ให้​ลูกจ้าง​ใน​อัตรา<b>เดือน​ละ</b>
+                            <p class="ind">ข้อ 2. นายจ้าง​ตกลง​ให้​ค่าจ้าง และ​ลูกจ้าง​ตกลง​รับ​ค่าจ้าง​ดังนี้ ใน​ระหว่าง​ปฏิบัติงาน จะ​จ่ายเงินเดือน​ให้​ลูกจ้าง​ใน​อัตรา<b><t t-out="'วัน​ละ' if o.az_wage_unit == 'day' else 'เดือน​ละ'"/></b>
                                 <t t-call="autozone_hr_employee.az_fill"><t t-set="v" t-value="'{:,.2f}'.format(o.wage) if o.wage else ''"/><t t-set="w" t-value="30"/></t>
                                 <b>บาท (</b> <t t-call="autozone_hr_employee.az_fill"><t t-set="v" t-value="o.az_baht_text(o.wage)"/><t t-set="w" t-value="40"/></t> <b>)</b>
                                 กำหนด​วัน​จ่าย​ทุก​วันที่ 30 ของ​เดือน โดย​โอน​ผ่าน​ระบบ​บัญชี​ธนาคาร​ตามที่​บริษัทฯ ได้​กำหนด​ไว้ โดย​มี​กำหนด​ทั้งหมด 119 วัน นับ​จาก​วัน​ทำสัญญา​นี้​เป็นต้นไป</p>
@@ -138,7 +144,7 @@
                                 <b>มี​กำหนด​อายุ​สัญญา</b> <t t-call="autozone_hr_employee.az_fill"><t t-set="v" t-value="o.az_contract_years()"/><t t-set="w" t-value="12"/></t>
                                 <b>ปี นับตั้งแต่​วันที่</b> <t t-call="autozone_hr_employee.az_fill"><t t-set="v" t-value="o.az_thai_date(o.date_start)"/><t t-set="w" t-value="30"/></t>
                                 <b>ซึ่ง​เป็น​วัน​เริ่ม​ปฏิบัติงาน​เป็นต้นไป ถึง​วันที่</b> <t t-call="autozone_hr_employee.az_fill"><t t-set="v" t-value="o.az_thai_date(o.date_end)"/><t t-set="w" t-value="30"/></t>
-                                <b>ลูกจ้าง​จะ​ได้รับ​ค่าจ้าง​เป็น​เงิน​จำนวน​เดือน​ละ</b>
+                                <b>ลูกจ้าง​จะ​ได้รับ​ค่าจ้าง​เป็น​เงิน​จำนวน<t t-out="'วัน​ละ' if o.az_wage_unit == 'day' else 'เดือน​ละ'"/></b>
                                 <t t-call="autozone_hr_employee.az_fill"><t t-set="v" t-value="'{:,.2f}'.format(o.wage) if o.wage else ''"/><t t-set="w" t-value="28"/></t>
                                 <b>บาท (</b> <t t-call="autozone_hr_employee.az_fill"><t t-set="v" t-value="o.az_baht_text(o.wage)"/><t t-set="w" t-value="40"/></t> <b>)</b>
                                 <b>โดย​นายจ้าง​จะ​จ่าย​ค่าจ้าง​เป็น​รายเดือน​ทุก​วันที่ 30 ของ​เดือน ใน​วัน​ทำสัญญา​นี้​ลูกจ้าง​ได้​ทราบ กฎ ระเบียบ ข้อบังคับ การทำงาน​ของ​นายจ้าง​เป็นที่​เข้าใจ​ดีแล้ว และ​ลูกจ้าง​ยิน​ยอมให้​นายจ้าง​หัก​ภาษีเงินได้ เงิน​ประกันสังคม และ​เงินสะสม​จาก​ค่าจ้าง​ดังกล่าว (ถ้า​มี)</b></p>
@@ -218,7 +224,10 @@
                 </div>
 
                 <div class="footer">
-                    <style>.az-foot, .az-foot tbody, .az-foot tr, .az-foot td { border: 0 none !important; }</style>
+                    <!-- พื้นขาวทับเศษสระ/วรรณยุกต์ของบรรทัดที่ wkhtmltopdf ตัดข้ามหน้า (โผล่เหนือเลขหน้า) -->
+                    <style>.az-foot, .az-foot tbody, .az-foot tr, .az-foot td { border: 0 none !important; background: #fff; }
+                        .az-foot-wrap { background: #fff; padding-top: 3mm; margin-top: -3mm; }</style>
+                    <div class="az-foot-wrap">
                     <table class="az-foot" border="0" cellspacing="0" style="width: 100%; font-family: 'Sarabun', sans-serif; border-collapse: collapse; border: none;">
                         
                         <tr>
@@ -227,6 +236,7 @@
                             <td style="width: 30%; text-align: right; font-size: 9px; color: #555;">(เอกสารสำคัญ​นี้​ห้าม​เปิดเผย​ต่อ​บุคคลภายนอก​โดย​เด็ดขาด)</td>
                         </tr>
                     </table>
+                    </div>
                 </div>
             </t>
         </t>

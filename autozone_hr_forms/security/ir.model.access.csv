@@ -8,3 +8,11 @@ access_skillmap_task_hr,hr.skillmap.task.hr,model_hr_skillmap_task,hr.group_hr_u
 access_skillmap_eval_user,hr.skillmap.evaluation.user,model_hr_skillmap_evaluation,base.group_user,1,1,1,0
 access_skillmap_eval_hr,hr.skillmap.evaluation.hr,model_hr_skillmap_evaluation,hr.group_hr_user,1,1,1,1
 access_skillmap_line_user,hr.skillmap.evaluation.line.user,model_hr_skillmap_evaluation_line,base.group_user,1,1,1,1
+access_personnel_change_user,hr.personnel.change.user,model_hr_personnel_change,base.group_user,1,1,1,0
+access_personnel_change_hr,hr.personnel.change.hr,model_hr_personnel_change,hr.group_hr_user,1,1,1,1
+access_probation_user,hr.probation.user,model_hr_probation,base.group_user,1,1,0,0
+access_probation_hr,hr.probation.hr,model_hr_probation,hr.group_hr_user,1,1,1,1
+access_probation_round_user,hr.probation.round.user,model_hr_probation_round,base.group_user,1,1,0,0
+access_probation_round_hr,hr.probation.round.hr,model_hr_probation_round,hr.group_hr_user,1,1,1,1
+access_probation_score_user,hr.probation.score.user,model_hr_probation_score,base.group_user,1,1,0,0
+access_probation_score_hr,hr.probation.score.hr,model_hr_probation_score,hr.group_hr_user,1,1,1,1

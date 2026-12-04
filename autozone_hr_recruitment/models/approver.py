@@ -59,8 +59,9 @@ class ManpowerApprover(models.AbstractModel):
     def hr_people(self, group_xmlid):
         """HR users to hand work to, best first.
 
-        Whoever holds "อนุมัติแทนผู้อื่นได้" (the HR manager during roll-out),
-        then members of `group_xmlid` who are real employees. OdooBot and other
+        The HR owner set in Settings, whoever holds "อนุมัติแทนผู้อื่นได้",
+        then members of `group_xmlid` in the HR department, then the other
+        members — all real employees. OdooBot and other
         technical users sit in the admin groups too, and work given to them is
         work nobody sees.
         """
@@ -68,8 +69,20 @@ class ManpowerApprover(models.AbstractModel):
         def real(users):
             return users.filtered(lambda u: u.active and not u.share and u not in technical and u.employee_ids)
         on_behalf = self.env.ref("autozone_hr_recruitment.group_approve_on_behalf", raise_if_not_found=False)
-        first = real(on_behalf.sudo().users) if on_behalf else self.env["res.users"]
-        return first | real(self.env.ref(group_xmlid).sudo().users)
+        # 1) คนที่ HR ตั้งไว้ใน Settings  2) อนุมัติแทนได้  3) สมาชิกกลุ่มที่อยู่แผนกบุคคล  4) สมาชิกอื่น
+        # (กลุ่ม Employees Officer มีคนนอก HR หลายคน — เดิมได้คนแรกตามตัวอักษร = คนนอก HR)
+        # คนที่ HR เลือกเองใช้ได้แม้ยังไม่ได้ผูกกับข้อมูลพนักงาน (prod 16 พ.ย.: Kanyarat ยังไม่ผูก
+        # -> ถูกข้ามไปได้ Theerapol) ต้องเป็นบัญชีภายในที่ยังใช้งานอยู่เท่านั้น
+        owner = self.env.company.sudo().az_hr_owner_user_id.filtered(
+            lambda u: u.active and not u.share and u not in technical)
+        first = owner | (real(on_behalf.sudo().users) if on_behalf else self.env["res.users"])
+        members = real(self.env.ref(group_xmlid).sudo().users)
+
+        def in_hr_dept(u):
+            dept = u.employee_ids[:1].department_id
+            name = (dept.complete_name or dept.name or "") if dept else ""
+            return "บุคคล" in name or "human" in name.lower()
+        return first | members.filtered(in_hr_dept) | members
 
     @api.model
     def notifiable(self, records):

@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_employee_photo_import_hr,autozone.employee.photo.import.hr,model_autozone_employee_photo_import,hr.group_hr_user,1,1,1,1
+access_th_district_user,autozone.th.district.user,model_autozone_th_district,base.group_user,1,0,0,0
+access_th_district_system,autozone.th.district.system,model_autozone_th_district,base.group_system,1,1,1,1
+access_th_subdistrict_user,autozone.th.subdistrict.user,model_autozone_th_subdistrict,base.group_user,1,0,0,0
+access_th_subdistrict_system,autozone.th.subdistrict.system,model_autozone_th_subdistrict,base.group_system,1,1,1,1

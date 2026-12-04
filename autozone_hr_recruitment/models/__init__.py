@@ -4,3 +4,7 @@ from . import hr_recruitment_stage
 from . import hr_candidate
 from . import hr_employee
 from . import hr_applicant
+from . import interview
+from . import after_interview
+from . import ir_ui_menu
+from . import res_company

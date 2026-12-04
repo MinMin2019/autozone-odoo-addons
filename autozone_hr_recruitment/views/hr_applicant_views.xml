@@ -11,6 +11,29 @@
                 <attribute name="invisible">1</attribute>
             </xpath>
             <xpath expr="//header" position="inside">
+                <button name="action_az_first_interview_schedule" type="object" string="นัด First Interview"
+                        invisible="az_step not in ('new', 'screen') or az_interview_state == 'scheduled' or az_first_result"
+                        groups="hr_recruitment.group_hr_recruitment_user"/>
+                <button name="action_az_interview_schedule" type="object" string="นัดสัมภาษณ์งาน" class="btn-primary"
+                        invisible="az_step not in ('new', 'screen', 'interview') or az_interview_state == 'scheduled'"
+                        groups="hr_recruitment.group_hr_recruitment_user"/>
+                <button name="action_az_first_pass" type="object" string="ผ่าน First Interview" class="btn-primary"
+                        invisible="az_interview_round != 'first' or az_interview_state != 'scheduled'"
+                        groups="hr_recruitment.group_hr_recruitment_user"/>
+                <button name="action_az_first_fail" type="object" string="ไม่ผ่าน First Interview"
+                        invisible="az_interview_round != 'first' or az_interview_state != 'scheduled'"
+                        groups="hr_recruitment.group_hr_recruitment_user"/>
+                <button name="action_az_interview_schedule" type="object" string="เลื่อนนัด"
+                        invisible="az_interview_state != 'scheduled'"
+                        groups="hr_recruitment.group_hr_recruitment_user"/>
+                <button name="action_az_interview_no_show" type="object" string="ไม่มาสัมภาษณ์"
+                        invisible="az_interview_state != 'scheduled'"
+                        groups="hr_recruitment.group_hr_recruitment_user"
+                        confirm="บันทึกว่าผู้สมัครไม่มาสัมภาษณ์ตามนัด?"/>
+                <button name="action_az_interview_cancel" type="object" string="ยกเลิกนัด"
+                        invisible="az_interview_state != 'scheduled'"
+                        groups="hr_recruitment.group_hr_recruitment_user"
+                        confirm="ยกเลิกนัดสัมภาษณ์นี้? ระบบจะลบนัดในปฏิทินและส่งอีเมลแจ้งผู้สมัคร"/>
                 <button name="action_az_eval_approve" type="object" string="ผู้จัดการอนุมัติผลสัมภาษณ์" class="btn-primary"
                         invisible="az_step != 'evaluate' or az_eval_manager_decision == 'approve' or not az_score_grade"/>
                 <button name="action_az_eval_reject" type="object" string="ผู้จัดการไม่อนุมัติ"
@@ -20,8 +43,14 @@
                 <button name="action_az_reject_hire" type="object" string="ไม่อนุมัติจ้าง"
                         invisible="az_hire_state != 'pending'"
                         confirm="ไม่อนุมัติจ้างผู้สมัครคนนี้?"/>
+                <button name="action_az_onboard" type="object" string="นัดเริ่มงาน" class="btn-primary"
+                        invisible="az_step != 'onboarding' or az_hire_state != 'approved' or az_onboard_notified"
+                        groups="hr_recruitment.group_hr_recruitment_user"/>
+                <button name="action_az_onboard" type="object" string="เปลี่ยนนัดเริ่มงาน"
+                        invisible="az_step != 'onboarding' or az_hire_state != 'approved' or not az_onboard_notified"
+                        groups="hr_recruitment.group_hr_recruitment_user"/>
                 <button name="action_az_start_work" type="object" string="เริ่มงาน" class="btn-primary"
-                        invisible="az_step != 'onboarding' or az_hire_state != 'approved'"
+                        invisible="az_step != 'onboarding' or az_hire_state != 'approved' or not az_start_date"
                         groups="hr_recruitment.group_hr_recruitment_user"
                         confirm="สร้างพนักงานและสัญญาจ้างร่างให้ผู้สมัครคนนี้?"/>
             </xpath>
@@ -32,7 +61,27 @@
             </xpath>
             <xpath expr="//sheet//field[@name='job_id']" position="after">
                 <field name="manpower_request_id"/>
+                <field name="az_interview_round" invisible="not az_interview_state" readonly="1"/>
+                <field name="az_first_result" invisible="not az_first_result" readonly="1"
+                       decoration-success="az_first_result == 'pass'" decoration-danger="az_first_result == 'fail'"/>
+                <field name="az_first_note" invisible="az_interview_round != 'first' and not az_first_result"
+                       placeholder="สรุปที่คุยใน First Interview"/>
+                <field name="az_interview_state" invisible="not az_interview_state" readonly="1"
+                       decoration-success="az_interview_state == 'scheduled'"
+                       decoration-danger="az_interview_state == 'no_show'"/>
+                <field name="az_interview_start" invisible="not az_interview_state" readonly="1"/>
+                <field name="az_interview_location" invisible="az_interview_state != 'scheduled' or az_interview_mode != 'onsite'" readonly="1"/>
+                <field name="az_interview_url" widget="url" invisible="az_interview_state != 'scheduled' or az_interview_mode != 'online'" readonly="1"/>
+                <field name="az_interview_event_id" invisible="az_interview_state != 'scheduled'"/>
+                <field name="az_interview_mode" invisible="1"/>
                 <field name="az_start_date" invisible="az_step not in ('hire_approval', 'onboarding', 'hired')"/>
+                <field name="az_term_type" invisible="1"/>
+                <field name="az_contract_end_date"
+                       invisible="az_term_type != 'fixed' or az_step not in ('hire_approval', 'onboarding', 'hired')"
+                       required="az_term_type == 'fixed' and az_step == 'onboarding'"/>
+                <field name="az_report_time" invisible="not az_onboard_notified" readonly="1"/>
+                <field name="az_report_location" invisible="not az_onboard_notified" readonly="1"/>
+                <field name="az_onboard_notified" invisible="not az_onboard_notified"/>
                 <field name="az_hire_state" readonly="1" invisible="az_hire_state == 'none'"/>
                 <field name="az_hire_approver_id" invisible="az_hire_state == 'none'"/>
                 <field name="az_step" invisible="1"/>
@@ -40,6 +89,11 @@
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="ประเมินสัมภาษณ์ FM-HR-05" name="az_evaluation">
+                    <div class="d-flex justify-content-end">
+                        <button name="action_az_eval_reset" type="object" string="ล้างเป็นหน้าเปล่า" icon="fa-eraser"
+                                class="btn-secondary" invisible="az_eval_manager_decision == 'approve'"
+                                confirm="ล้างคะแนน 10 ข้อ ความคิดเห็น ผู้สัมภาษณ์และวันที่สัมภาษณ์ ให้เป็นหน้าเปล่า? (ค่าเดิมเก็บไว้ในประวัติด้านล่าง)"/>
+                    </div>
                     <group>
                         <group>
                             <field name="az_interview_date"/>
@@ -90,8 +144,16 @@
                 <page string="เงินเดือน (FM-HR-04)" name="az_salary" groups="hr_recruitment.group_hr_recruitment_user">
                     <group>
                         <group>
-                            <field name="az_salary_probation"/>
-                            <field name="az_salary_after_probation"/>
+                            <label for="az_salary_probation" string="ค่าจ้างทดลองงาน"/>
+                            <div class="d-flex align-items-center gap-3">
+                                <field name="az_salary_probation" class="oe_inline" style="max-width: 9rem"/>
+                                <field name="az_salary_offer_unit" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                            </div>
+                            <label for="az_salary_after_probation" string="ค่าจ้างผ่านทดลองงาน"/>
+                            <div class="d-flex align-items-center gap-3">
+                                <field name="az_salary_after_probation" class="oe_inline" style="max-width: 9rem"/>
+                                <field name="az_salary_after_unit" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                            </div>
                         </group>
                         <group>
                             <div colspan="2" class="text-muted">
@@ -114,8 +176,8 @@
                 <field name="manpower_request_id"/>
             </xpath>
             <xpath expr="//field[@name='job_id']" position="before">
-                <filter string="รอฉันอนุมัติจ้าง" name="my_hire_turn"
-                        domain="[('az_hire_state', '=', 'pending'), ('az_hire_approver_id', '=', uid)]"/>
+                <filter string="รอฉันอนุมัติผลสัมภาษณ์" name="my_eval_turn" domain="[('az_is_my_eval_turn', '=', True)]"/>
+                <filter string="รอฉันอนุมัติจ้าง" name="my_hire_turn" domain="[('az_is_my_hire_turn', '=', True)]"/>
                 <separator/>
             </xpath>
         </field>
@@ -130,5 +192,25 @@
                 <field name="az_step"/>
             </xpath>
         </field>
+    </record>
+
+    <!-- งานบุคคล: applicants as a supervisor sees them. The interviewer
+         record rule already limits them to the jobs they look after. -->
+    <record id="action_applicant_supervisor" model="ir.actions.act_window">
+        <field name="name">ผู้สมัคร</field>
+        <field name="res_model">hr.applicant</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+    <record id="action_applicant_my_eval" model="ir.actions.act_window">
+        <field name="name">รอฉันอนุมัติผลสัมภาษณ์</field>
+        <field name="res_model">hr.applicant</field>
+        <field name="view_mode">list,form,kanban</field>
+        <field name="context">{'search_default_my_eval_turn': 1}</field>
+    </record>
+    <record id="action_applicant_my_hire" model="ir.actions.act_window">
+        <field name="name">รอฉันอนุมัติจ้าง</field>
+        <field name="res_model">hr.applicant</field>
+        <field name="view_mode">list,form,kanban</field>
+        <field name="context">{'search_default_my_hire_turn': 1}</field>
     </record>
 </odoo>

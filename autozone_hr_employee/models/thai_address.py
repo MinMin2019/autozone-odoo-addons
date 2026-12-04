@@ -19,6 +19,35 @@ _THAI = re.compile(r"[฀-๿]")
 BANGKOK_CODE = "10"
 
 
+# Parts of an address typed into one line: "4/2 ม.6 ต.บ้านสวน อ.เมือง จ.ชลบุรี 20000".
+_WORD = r"\s*([฀-๿]+)"
+TAMBON = re.compile(r"(?:ตำบล|แขวง|ต\.)" + _WORD)
+AMPHOE = re.compile(r"(?:อำเภอ|เขต|อ\.)" + _WORD)
+PROVINCE = re.compile(r"(?:จังหวัด|จ\.)" + _WORD)
+_ZIP = re.compile(r"(?<!\d)\d{5}(?!\d)")
+
+
+def undouble(text):
+    """"บ้้านสวน" → "บ้านสวน": a mark typed twice, which nobody sees but search does."""
+    return _DOUBLED_MARK.sub(lambda m: m.group(1), text or "")
+
+
+def bare_district(city):
+    """"อ.เมือง" → "เมือง", "เขตบางรัก" → "บางรัก"."""
+    if not city:
+        return ""
+    return _PREFIX.sub("", _DOUBLED_MARK.sub(r"\1", city.strip())).strip()
+
+
+def strip_parts(text):
+    """The street with its ตำบล / อำเภอ / จังหวัด / postal code taken out."""
+    if not text:
+        return ""
+    for pattern in (TAMBON, AMPHOE, PROVINCE, _ZIP):
+        text = pattern.sub(" ", text)
+    return re.sub(r"\s+", " ", text).strip(" ,")
+
+
 def thai_state_for(env, state):
     """The Thai-named twin of an English Thai province, or the state itself."""
     if not state or not state.code or not state.code.startswith("TH-"):

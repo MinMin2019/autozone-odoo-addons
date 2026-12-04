@@ -13,4 +13,10 @@
         <field name="padding">4</field>
         <field name="company_id" eval="False"/>
     </record>
+    <record id="seq_personnel_change" model="ir.sequence">
+        <field name="name">ใบขอย้าย / ปรับตำแหน่ง / ปรับค่าจ้าง</field>
+        <field name="code">hr.personnel.change</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
 </odoo>

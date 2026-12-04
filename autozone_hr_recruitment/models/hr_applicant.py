@@ -27,10 +27,22 @@ class HrApplicant(models.Model):
         domain="[('job_id', '=', job_id), ('state', 'in', ('recruiting', 'done'))]")
     az_step = fields.Selection(related="stage_id.az_step", string="ขั้น")
     az_start_date = fields.Date(string="วันเริ่มงาน", tracking=True)
+    # ใบขออัตรากำลังแบบ "มีกำหนดระยะเวลา" -> สัญญาต้องมีวันสิ้นสุด (constraint ของ autozone_hr_employee)
+    az_term_type = fields.Selection(related="manpower_request_id.term_type", string="ประเภทสัญญา")
+    az_contract_end_date = fields.Date(string="วันสิ้นสุดสัญญา", tracking=True,
+                                       help="ใช้เมื่อใบขออัตรากำลังเป็นสัญญาแบบมีกำหนดระยะเวลา")
 
     # --- FM-HR-04 เงินเดือน -----------------------------------------------------
     az_salary_unit = fields.Selection([("month", "ต่อเดือน"), ("day", "ต่อวัน")], string="หน่วยเงินเดือนที่ต้องการ",
                                       default="month")
+    # หน่วยของเงินเดือนทดลองงาน/ผ่านทดลองงาน (พนักงานรายวันได้ค่าจ้างวันละ) — ไปเป็นหน่วยค่าจ้างในสัญญาตอน "เริ่มงาน"
+    # หน่วยแยก: ทดลองงาน (ไปเป็นหน่วยค่าจ้างในสัญญาตอน "เริ่มงาน") / ผ่านทดลองงาน (บางตำแหน่งรายวัน -> รายเดือน)
+    az_salary_after_unit = fields.Selection([("month", "รายเดือน"), ("day", "รายวัน")],
+                                            string="หน่วยค่าจ้างผ่านทดลองงาน", default="month", tracking=True,
+                                            groups="hr_recruitment.group_hr_recruitment_user")
+    az_salary_offer_unit = fields.Selection([("month", "รายเดือน"), ("day", "รายวัน")], string="หน่วยค่าจ้างทดลองงาน",
+                                            default="month", tracking=True,
+                                            groups="hr_recruitment.group_hr_recruitment_user")
     az_salary_probation = fields.Float(string="เงินเดือนทดลองงาน", tracking=True,
                                        groups="hr_recruitment.group_hr_recruitment_user")
     az_salary_after_probation = fields.Float(string="เงินเดือนผ่านทดลองงาน", tracking=True,
@@ -73,7 +85,9 @@ class HrApplicant(models.Model):
         string="อนุมัติจ้าง", default="none", tracking=True, copy=False)
     az_hire_approver_id = fields.Many2one("res.users", string="ผู้อนุมัติจ้าง", readonly=True, copy=False)
     az_hire_approved_date = fields.Datetime(string="อนุมัติจ้างเมื่อ", readonly=True, copy=False)
-    az_is_my_hire_turn = fields.Boolean(compute="_compute_is_my_hire_turn")
+    az_is_my_hire_turn = fields.Boolean(compute="_compute_is_my_hire_turn", search="_search_is_my_hire_turn")
+    az_is_my_eval_turn = fields.Boolean(string="รอฉันอนุมัติผลสัมภาษณ์", compute="_compute_is_my_eval_turn",
+                                        search="_search_is_my_eval_turn")
 
     @api.depends(*[f for f, _label in CRITERIA])
     def _compute_eval(self):
@@ -113,6 +127,31 @@ class HrApplicant(models.Model):
                                     "az_eval_manager_date": fields.Date.context_today(self)})
         return True
 
+    def action_az_eval_reset(self):
+        """ล้างแบบประเมินสัมภาษณ์ FM-HR-05 กลับเป็นหน้าเปล่า (คะแนน 10 ข้อ · ความเห็น · ผู้สัมภาษณ์/วันที่)
+        ผู้จัดการอนุมัติผลแล้ว = ล้างไม่ได้ · ไม่อนุมัติ = ล้างผลผู้จัดการด้วย (สัมภาษณ์ใหม่)
+        ค่าเดิมบันทึกไว้ในประวัติ (chatter)"""
+        opinions = dict(self._fields["az_interviewer_opinion"].selection)
+        for applicant in self:
+            if applicant.az_eval_manager_decision == "approve":
+                raise UserError(_("ผู้จัดการอนุมัติผลสัมภาษณ์แล้ว ล้างแบบประเมินไม่ได้"))
+            old = [("%s: %s" % (label, applicant[f])) for f, label in CRITERIA if applicant[f]]
+            if applicant.az_interviewer_opinion:
+                old.append(_("ความคิดเห็น: %s", opinions.get(applicant.az_interviewer_opinion)))
+            if applicant.az_interview_note:
+                old.append(_("ความคิดเห็นเพิ่มเติม: %s", applicant.az_interview_note))
+            vals = {f: False for f, _label in CRITERIA}
+            vals.update({"az_interview_date": False, "az_interviewer_id": False, "az_interviewer_opinion": False,
+                         "az_other_position": False, "az_interview_note": False})
+            if applicant.az_eval_manager_decision:
+                old.append(_("ผู้จัดการ: ไม่อนุมัติ (%s)", applicant.az_eval_manager_id.name or ""))
+                vals.update({"az_eval_manager_decision": False, "az_eval_manager_id": False,
+                             "az_eval_manager_date": False})
+            applicant.sudo().write(vals)
+            applicant._message_log(body=_("%(me)s ล้างแบบประเมินสัมภาษณ์เป็นหน้าเปล่า · ค่าเดิม: %(old)s",
+                                          me=self.env.user.name, old=" · ".join(old) or _("(ว่างอยู่แล้ว)")))
+        return True
+
     def action_az_eval_approve(self):
         return self._eval_decide("approve")
 
@@ -123,6 +162,24 @@ class HrApplicant(models.Model):
         for applicant in self:
             applicant.az_is_my_hire_turn = (applicant.az_hire_state == "pending"
                                             and applicant.az_hire_approver_id == self.env.user)
+
+    def _search_is_my_hire_turn(self, operator, value):
+        mine = [("az_hire_state", "=", "pending"), ("az_hire_approver_id", "=", self.env.uid)]
+        return mine if (operator == "=") == bool(value) else ["!"] + ["&"] + mine
+
+    def _eval_waiting(self):
+        return self.az_step == "evaluate" and not self.az_eval_manager_decision
+
+    def _compute_is_my_eval_turn(self):
+        for applicant in self:
+            applicant.az_is_my_eval_turn = applicant._eval_waiting() and applicant._eval_manager() == self.env.user
+
+    def _search_is_my_eval_turn(self, operator, value):
+        # The manager comes from the request or the org chart, so it cannot be
+        # a stored column; the evaluate stage holds a handful of people at a time.
+        waiting = self.sudo().search([("stage_id.az_step", "=", "evaluate"), ("az_eval_manager_decision", "=", False)])
+        ids = waiting.filtered(lambda a: a._eval_manager() == self.env.user).ids
+        return [("id", "in" if (operator == "=") == bool(value) else "not in", ids)]
 
     # --- link to the request ------------------------------------------------
     @api.model_create_multi
@@ -199,7 +256,7 @@ class HrApplicant(models.Model):
                                               me=self.env.user.name, who=applicant.az_hire_approver_id.name))
             if onboarding:
                 applicant.sudo().stage_id = onboarding
-            hr = applicant.user_id or applicant.manpower_request_id.hr_user_id
+            hr = applicant._az_hr_user()  # Recruiter ของตำแหน่งเป็น __system__ -> ใช้คนของ HR จริง
             if hr:
                 self.env["autozone.manpower.approver"].notifiable(applicant).activity_schedule(
                     "mail.mail_activity_data_todo", user_id=hr.id,
@@ -223,6 +280,12 @@ class HrApplicant(models.Model):
                 raise UserError(_("ต้องได้รับอนุมัติจ้างก่อน"))
             if not applicant.az_start_date:
                 raise UserError(_("ใส่วันเริ่มงานก่อนกดเริ่มงาน"))
+            fixed = applicant.manpower_request_id.term_type == "fixed"
+            if fixed and not applicant.az_contract_end_date:
+                raise UserError(_("ใบขออัตรากำลังของตำแหน่งนี้เป็นสัญญาแบบมีกำหนดระยะเวลา "
+                                  "ใส่ \"วันสิ้นสุดสัญญา\" (ใต้วันเริ่มงาน) ก่อนกดเริ่มงาน"))
+            if fixed and applicant.az_contract_end_date <= applicant.az_start_date:
+                raise UserError(_("วันสิ้นสุดสัญญาต้องอยู่หลังวันเริ่มงาน"))
             if not applicant.employee_id:
                 applicant.create_employee_from_applicant()   # passes the blacklist gate
             employee = applicant.employee_id
@@ -241,7 +304,9 @@ class HrApplicant(models.Model):
                     "job_id": applicant.job_id.id,
                     "date_start": applicant.az_start_date,
                     "wage": applicant.sudo().az_salary_probation or applicant.sudo().salary_proposed or 0.0,
+                    "az_wage_unit": applicant.sudo().az_salary_offer_unit or "month",
                     "term_type": request.term_type if request else "indefinite",
+                    "date_end": applicant.az_contract_end_date if request and request.term_type == "fixed" else False,
                     "probation_days": 119,
                     "state": "draft",
                 })

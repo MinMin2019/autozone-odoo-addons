@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- FM-HR-29 "รายการขั้นตอนการเข้าระบบ (ส่วนของเจ้าหน้าที่ฝ่ายบุคคล)" เป็น Activity Plan ของพนักงาน
+         ปุ่ม "เริ่มงาน" สั่งให้เองโดยให้ HR ผู้ดูแลใบสมัคร ; HR แก้/เพิ่มรายการได้ที่
+         พนักงาน › Configuration › Activity Plans (noupdate: อัปเกรดโมดูลไม่ทับที่ HR แก้) -->
+    <data noupdate="1">
+        <record id="plan_new_hire" model="mail.activity.plan">
+            <field name="name">รับพนักงานใหม่เข้าระบบ (FM-HR-29)</field>
+            <field name="res_model">hr.employee</field>
+        </record>
+        <record id="plan_new_hire_fingerprint" model="mail.activity.plan.template">
+            <field name="plan_id" ref="plan_new_hire"/>
+            <field name="sequence">10</field>
+            <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+            <field name="summary">บันทึกลายนิ้วมือ / ใบหน้า (เครื่องสแกนเวลา)</field>
+            <field name="responsible_type">on_demand</field>
+            <field name="delay_count">0</field>
+            <field name="delay_from">after_plan_date</field>
+        </record>
+        <record id="plan_new_hire_uniform" model="mail.activity.plan.template">
+            <field name="plan_id" ref="plan_new_hire"/>
+            <field name="sequence">20</field>
+            <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+            <field name="summary">ชุดฟอร์มพนักงาน (ตามไซซ์ในใบสมัคร)</field>
+            <field name="responsible_type">on_demand</field>
+            <field name="delay_count">0</field>
+            <field name="delay_from">after_plan_date</field>
+        </record>
+        <record id="plan_new_hire_bplus" model="mail.activity.plan.template">
+            <field name="plan_id" ref="plan_new_hire"/>
+            <field name="sequence">30</field>
+            <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+            <field name="summary">โหลดแอปพลิเคชัน Bplus HRM Connect (บัญชี Gmail + เบอร์ติดต่อ)</field>
+            <field name="responsible_type">on_demand</field>
+            <field name="delay_count">0</field>
+            <field name="delay_from">after_plan_date</field>
+        </record>
+        <record id="plan_new_hire_scb" model="mail.activity.plan.template">
+            <field name="plan_id" ref="plan_new_hire"/>
+            <field name="sequence">40</field>
+            <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+            <field name="summary">เปิดบัญชีไทยพาณิชย์ / ตรวจเลขบัญชีรับเงินเดือน</field>
+            <field name="responsible_type">on_demand</field>
+            <field name="delay_count">7</field>
+            <field name="delay_from">after_plan_date</field>
+        </record>
+        <record id="plan_new_hire_salary" model="mail.activity.plan.template">
+            <field name="plan_id" ref="plan_new_hire"/>
+            <field name="sequence">50</field>
+            <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+            <field name="summary">สรุปเงินเดือน (ยืนยันสัญญาจ้างร่าง + ค่าจ้างทดลองงาน)</field>
+            <field name="responsible_type">on_demand</field>
+            <field name="delay_count">7</field>
+            <field name="delay_from">after_plan_date</field>
+        </record>
+        <record id="plan_new_hire_sso" model="mail.activity.plan.template">
+            <field name="plan_id" ref="plan_new_hire"/>
+            <field name="sequence">60</field>
+            <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+            <field name="summary">ส่งรายชื่อเข้าประกันสังคม (สปส. 1-03 ภายใน 30 วันนับจากวันเริ่มงาน)</field>
+            <field name="note"><![CDATA[<p>กฎหมายกำหนดให้นายจ้างยื่นแบบขึ้นทะเบียนผู้ประกันตนภายใน 30 วันนับจากวันที่ลูกจ้างเริ่มทำงาน · โรงพยาบาลที่พนักงานเลือกอยู่ในหน้าพนักงาน แท็บข้อมูลส่วนตัว (FM-HR-29)</p>]]></field>
+            <field name="responsible_type">on_demand</field>
+            <field name="delay_count">20</field>
+            <field name="delay_from">after_plan_date</field>
+        </record>
+    </data>
+</odoo>

@@ -12,6 +12,10 @@ DO_SENT = (2, 3)        # delivery_order_statuses: 2 รอรับ, 3 รั�
 ITEM_CANCEL = 4
 
 
+# DO ไปคลังตัดใช้ส่วนกลาง (OTH/RMA) ถึง 4 พ.ย. 2569 ลงเป็นใบเบิกตอนปรับสต็อกแล้ว (MC20261100277/278)
+STOCKFIX_HO_CUTOFF = date(2026, 11, 5)
+
+
 def _month_range(ym):
     y, m = int(ym[:4]), int(ym[5:7])
     return date(y, m, 1), date(y, m, calendar.monthrange(y, m)[1])
@@ -278,7 +282,7 @@ class IgarageImportWizard(models.TransientModel):
                     where o.date between %s and %s and o.is_active=1 and o.delivery_order_status_id in (2,3)
                       and coalesce(i.delivery_item_status_id,0)<>{ITEM_CANCEL} and i.amount_sent < {BAD_QTY}
                       and o.from_warehouse_id in ({",".join(["%s"] * len(cids))}) and o.to_warehouse_id in ({",".join(["%s"] * len(ids2))})
-                    group by 1,2,3""", [d0, _month_range(self.month)[1]] + cids + ids2)
+                    group by 1,2,3""", [max(d0, STOCKFIX_HO_CUTOFF), _month_range(self.month)[1]] + cids + ids2)
                 for w, sku, name, q in cur.fetchall():
                     by[w].append((sku, name, float(q or 0)))
             finally:

@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_personnel_change_form" model="ir.ui.view">
+        <field name="name">hr.personnel.change.form</field>
+        <field name="model">hr.personnel.change</field>
+        <field name="arch" type="xml">
+            <form string="ใบขอย้าย / ปรับตำแหน่ง / ปรับค่าจ้าง">
+                <header>
+                    <button name="action_submit" type="object" string="ส่งขออนุมัติ" class="btn-primary"
+                            invisible="state not in ('draft', 'rejected')"/>
+                    <button name="action_approve" type="object" string="อนุมัติ" class="btn-primary"
+                            invisible="state not in ('division', 'dest', 'line')"/>
+                    <button name="action_apply" type="object" string="บันทึกเข้าระบบ" class="btn-primary"
+                            invisible="state != 'hr'" groups="hr.group_hr_user"
+                            confirm="ระบบจะแก้แผนก / ตำแหน่ง / ค่าจ้างในหน้าพนักงานและสัญญาจ้างทันที ดำเนินการต่อ?"/>
+                    <button name="action_reject" type="object" string="ไม่อนุมัติ"
+                            invisible="state not in ('division', 'dest', 'line', 'hr')" confirm="ไม่อนุมัติใบขอนี้?"/>
+                    <button name="action_reset_draft" type="object" string="แก้ไขส่งใหม่"
+                            invisible="state not in ('rejected', 'cancel')"/>
+                    <button name="action_cancel" type="object" string="ยกเลิก" invisible="state in ('done', 'cancel')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,division,line,hr,done"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-warning" role="alert" invisible="not is_my_turn">
+                        <strong>ใบขอนี้รอคุณ<span invisible="state == 'hr'">อนุมัติ</span><span invisible="state != 'hr'">บันทึกเข้าระบบ</span></strong>
+                    </div>
+                    <div class="oe_title">
+                        <span class="text-muted">ใบขอย้าย / ปรับตำแหน่ง / ปรับค่าจ้าง</span>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <field name="request_type" widget="radio" options="{'horizontal': true}"
+                               readonly="state not in ('draft', 'rejected')"/>
+                    </group>
+                    <group>
+                        <group string="ปัจจุบัน">
+                            <field name="employee_id" readonly="state not in ('draft', 'rejected')"/>
+                            <field name="registration_number"/>
+                            <field name="department_id" readonly="1" force_save="1"/>
+                            <field name="job_id" readonly="1" force_save="1"/>
+                            <field name="current_wage" readonly="1" force_save="1"/>
+                            <field name="date_first_contract"/>
+                        </group>
+                        <group string="ขอเปลี่ยนเป็น">
+                            <field name="new_department_id" readonly="state not in ('draft', 'rejected')"
+                                   required="request_type == 'transfer'"/>
+                            <field name="new_job_id" readonly="state not in ('draft', 'rejected')"
+                                   required="request_type == 'position'"
+                                   domain="[('department_id', '=', new_department_id or department_id)]"/>
+                            <field name="new_wage" readonly="state not in ('draft', 'rejected')"
+                                   required="request_type == 'salary'"/>
+                            <field name="wage_diff" invisible="not new_wage"/>
+                            <field name="wage_diff_pct" invisible="not new_wage"/>
+                            <field name="date_effective" readonly="state not in ('draft', 'rejected')"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="reason" readonly="state not in ('draft', 'rejected')"
+                               placeholder="เช่น ผลงานดี ผ่าน Skill Map ระดับ B / แผนกปลายทางขาดคน / ครบทดลองงาน 119 วัน"/>
+                        <field name="requester_id"/>
+                    </group>
+                    <notebook>
+                        <page string="ผู้อนุมัติ" name="sign">
+                            <group>
+                                <group>
+                                    <field name="division_user_id"/>
+                                    <field name="division_date"/>
+                                    <field name="dest_user_id" invisible="not dest_user_id"/>
+                                    <field name="dest_date" invisible="not dest_user_id"/>
+                                </group>
+                                <group>
+                                    <field name="line_user_id"/>
+                                    <field name="line_date"/>
+                                    <field name="hr_user_id"/>
+                                    <field name="hr_date"/>
+                                </group>
+                            </group>
+                            <div class="text-muted">
+                                ผู้อนุมัติหาจากผังองค์กรตอนกดส่ง: ผู้จัดการฝ่ายต้นสังกัด → ผู้จัดการฝ่ายปลายทาง (ถ้าย้ายข้ามฝ่าย)
+                                → สายงาน / กรรมการ → ฝ่ายบุคคลบันทึกเข้าระบบ คนเดียวกันหลายขั้นอนุมัติครั้งเดียว
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_personnel_change_list" model="ir.ui.view">
+        <field name="name">hr.personnel.change.list</field>
+        <field name="model">hr.personnel.change</field>
+        <field name="arch" type="xml">
+            <list string="ใบขอย้าย / ปรับตำแหน่ง / ปรับค่าจ้าง">
+                <field name="name"/>
+                <field name="request_type"/>
+                <field name="registration_number"/>
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <field name="new_department_id" optional="show"/>
+                <field name="new_job_id" optional="show"/>
+                <field name="date_effective"/>
+                <field name="state" widget="badge" decoration-info="state in ('division', 'dest', 'line', 'hr')"
+                       decoration-success="state == 'done'" decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_personnel_change_search" model="ir.ui.view">
+        <field name="name">hr.personnel.change.search</field>
+        <field name="model">hr.personnel.change</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="name"/>
+                <field name="department_id" operator="child_of"/>
+                <filter string="รอฉันอนุมัติ" name="my_turn" domain="[('is_my_turn', '=', True)]"/>
+                <filter string="ยังไม่ปิด" name="open" domain="[('state', 'not in', ('done', 'cancel'))]"/>
+                <separator/>
+                <filter string="ย้าย" name="transfer" domain="[('request_type', '=', 'transfer')]"/>
+                <filter string="ปรับตำแหน่ง" name="position" domain="[('request_type', '=', 'position')]"/>
+                <filter string="ปรับค่าจ้าง" name="salary" domain="[('request_type', '=', 'salary')]"/>
+                <filter string="ผ่านทดลองงาน" name="probation" domain="[('request_type', '=', 'probation')]"/>
+                <group expand="0" string="จัดกลุ่ม">
+                    <filter string="สถานะ" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="เรื่อง" name="group_type" context="{'group_by': 'request_type'}"/>
+                    <filter string="แผนก" name="group_department" context="{'group_by': 'department_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_personnel_change" model="ir.actions.act_window">
+        <field name="name">ขอย้าย / ปรับตำแหน่ง / ปรับค่าจ้าง</field>
+        <field name="res_model">hr.personnel.change</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">ขอย้าย ปรับตำแหน่ง ปรับค่าจ้าง หรือผ่านทดลองงาน</p>
+            <p>พนักงานขอเรื่องของตัวเอง หรือหัวหน้าขอให้ลูกน้อง ระบบส่งให้ผู้จัดการฝ่ายและสายงานอนุมัติตามผังองค์กร
+               แล้วฝ่ายบุคคลกดบันทึก ระบบแก้หน้าพนักงานและสัญญาจ้างให้</p>
+        </field>
+    </record>
+    <record id="action_personnel_change_my_turn" model="ir.actions.act_window">
+        <field name="name">ขอย้าย / ปรับตำแหน่ง / ค่าจ้าง รอฉันอนุมัติ</field>
+        <field name="res_model">hr.personnel.change</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_my_turn': 1}</field>
+    </record>
+</odoo>

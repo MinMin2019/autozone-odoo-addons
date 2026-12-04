@@ -8,3 +8,7 @@ access_cand_language_user,hr.candidate.language.user,model_hr_candidate_language
 access_cand_language_int,hr.candidate.language.interviewer,model_hr_candidate_language,hr_recruitment.group_hr_recruitment_interviewer,1,0,0,0
 access_cand_relative_user,hr.candidate.relative.user,model_hr_candidate_relative,hr_recruitment.group_hr_recruitment_user,1,1,1,1
 access_cand_relative_int,hr.candidate.relative.interviewer,model_hr_candidate_relative,hr_recruitment.group_hr_recruitment_interviewer,1,0,0,0
+access_applicant_interview_hr,hr.applicant.interview.hr,model_hr_applicant_interview,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_applicant_onboarding_hr,hr.applicant.onboarding.hr,model_hr_applicant_onboarding,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_hr_user_import_erp,hr.user.import.erp,model_hr_user_import,base.group_erp_manager,1,1,1,1
+access_hr_user_import_line_erp,hr.user.import.line.erp,model_hr_user_import_line,base.group_erp_manager,1,1,1,1

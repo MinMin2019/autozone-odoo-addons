@@ -48,6 +48,37 @@
                     <group>
                         <field name="reason" readonly="state not in ('draft', 'rejected')"/>
                     </group>
+                    <field name="is_head" invisible="1"/>
+                    <field name="acting_has_user" invisible="1"/>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not is_head or acting_employee_id or state in ('done', 'cancel')">
+                        <strong>เป็นหัวหน้า/ผู้จัดการ</strong> — ต้องระบุ "ผู้รักษาการแทน" ก่อนผู้จัดการอนุมัติ
+                    </div>
+                    <group string="ผู้รักษาการแทน" name="acting"
+                           invisible="not is_head and not acting_employee_id and acting_state == 'none'">
+                        <group>
+                            <field name="acting_employee_id" options="{'no_create': True}"
+                                   readonly="acting_state != 'none' or state in ('done', 'cancel')"
+                                   required="is_head and state == 'manager'"/>
+                            <div class="text-danger small" colspan="2"
+                                 invisible="not acting_employee_id or acting_has_user">
+                                ผู้รักษาการยังไม่มีบัญชี Odoo — งานอนุมัติ/ประเมินจะข้ามไปหัวหน้าถัดไปจนกว่าจะสร้างบัญชี
+                            </div>
+                            <field name="acting_state" invisible="acting_state == 'none'"/>
+                            <field name="acting_stub_id" invisible="not acting_stub_id"/>
+                        </group>
+                        <group invisible="acting_state == 'none'">
+                            <field name="acting_end_employee_id" options="{'no_create': True}"
+                                   readonly="acting_state != 'active'"/>
+                            <button name="action_end_acting" type="object" string="ปิดรักษาการ (ย้ายลูกน้องไปผู้รับตำแหน่งจริง)"
+                                    class="btn-secondary" invisible="acting_state != 'active'" groups="hr.group_hr_user"
+                                    confirm="ย้ายลูกน้องและตำแหน่งผู้จัดการแผนกจากผู้รักษาการไปยังผู้รับตำแหน่งจริง แล้วปิดตำแหน่งรักษาการ?"/>
+                        </group>
+                        <div class="text-muted small" colspan="2">
+                            ตอนกด "ลงลาออกในระบบ": ลูกน้องและตำแหน่งผู้จัดการแผนกของคนลาออกจะย้ายไปที่ผู้รักษาการ
+                            (ในผังเป็น "ชื่อ (รักษาการตำแหน่ง)") · คนใหม่เริ่มงานแล้ว HR กด "ปิดรักษาการ"
+                        </div>
+                    </group>
                     <notebook>
                         <page string="ผู้ลงนาม" name="sign">
                             <group>
@@ -144,6 +175,7 @@
                 <field name="employee_id"/>
                 <field name="name"/>
                 <field name="department_id" operator="child_of"/>
+                <filter string="รอฉันอนุมัติ" name="my_turn" domain="[('is_my_turn', '=', True)]"/>
                 <filter string="รออนุมัติ" name="pending" domain="[('state', 'in', ('manager', 'gm', 'hr', 'md'))]"/>
                 <filter string="อนุมัติแล้ว รอลงลาออก" name="approved" domain="[('state', '=', 'approved')]"/>
                 <group expand="0" string="จัดกลุ่ม">
@@ -163,5 +195,12 @@
             <p class="o_view_nocontent_smiling_face">บันทึกใบลาออก FM-HR-27</p>
             <p>ส่งแล้วระบบให้ผู้จัดการ → GM → แผนกบุคคล → กรรมการผู้จัดการ ลงชื่อตามลำดับ แล้วลงลาออกในระบบได้จากใบลาออก</p>
         </field>
+    </record>
+
+    <record id="action_resignation_my_turn" model="ir.actions.act_window">
+        <field name="name">ใบลาออก รอฉันอนุมัติ</field>
+        <field name="res_model">hr.resignation</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_my_turn': 1}</field>
     </record>
 </odoo>

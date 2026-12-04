@@ -1,6 +1,6 @@
 {
     "name": "Autozone iGarage / AutoPart Import",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.0.1",
     "category": "Autozone/Inventory",
     "author": "Autozone",
     "summary": "ปุ่มดึงใบส่งของ (DO) จาก iGarage มาสร้างดราฟใบโอนสาขา และดึงยอดเบิกรายเดือนจาก iGarage / AutoPart "

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_employee_photo_import_form" model="ir.ui.view">
+        <field name="name">autozone.employee.photo.import.form</field>
+        <field name="model">autozone.employee.photo.import</field>
+        <field name="arch" type="xml">
+            <form string="นำเข้ารูปพนักงาน">
+                <field name="state" invisible="1"/>
+                <div invisible="state != 'draft'">
+                    <p>
+                        ตั้งชื่อไฟล์รูปให้<b>ขึ้นต้นด้วยรหัสพนักงาน</b> เช่น <code>12730.jpg</code>
+                        หรือ <code>12730 สมชาย.jpg</code> แล้วเลือกได้หลายไฟล์พร้อมกัน
+                        (กด Ctrl หรือ Shift ค้างไว้ตอนเลือก) หรือรวมเป็นไฟล์ <code>.zip</code> ไฟล์เดียว
+                    </p>
+                    <group>
+                        <field name="attachment_ids" widget="many2many_binary"/>
+                        <field name="overwrite"/>
+                    </group>
+                </div>
+                <field name="result_html" invisible="state != 'done'" nolabel="1"/>
+                <footer>
+                    <button name="action_import" string="นำเข้ารูป" type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button string="ปิด" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_employee_photo_import" model="ir.actions.act_window">
+        <field name="name">นำเข้ารูปพนักงาน</field>
+        <field name="res_model">autozone.employee.photo.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_employee_photo_import"
+              name="นำเข้ารูปพนักงาน"
+              action="action_employee_photo_import"
+              parent="hr.menu_hr_employee_payroll"
+              groups="hr.group_hr_user"
+              sequence="61"/>
+</odoo>

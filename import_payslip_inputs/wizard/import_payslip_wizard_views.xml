@@ -69,6 +69,10 @@
                 <div invisible="state != 'preview' or not loan_check_html">
                     <field name="loan_check_html" nolabel="1"/>
                 </div>
+                <group invisible="state != 'preview' or not missing_slip_note">
+                    <field name="remove_missing_slips"/>
+                    <field name="missing_slip_note"/>
+                </group>
                 <field name="line_ids" invisible="state != 'preview'" readonly="1">
                     <list create="0" delete="0" edit="0">
                         <field name="registration_number"/>

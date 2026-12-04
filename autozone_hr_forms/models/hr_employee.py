@@ -15,6 +15,9 @@ class HrEmployee(models.Model):
     az_consent_date = fields.Date(string="วันที่ลงนามยินยอม", groups="hr.group_hr_user", tracking=True)
 
     az_resignation_ids = fields.One2many("hr.resignation", "employee_id", groups="hr.group_hr_user")
+    # ตำแหน่ง "(รักษาการ...)" ที่ระบบสร้างจากใบลาออก — ใช้ปิดรักษาการ
+    az_acting_resignation_id = fields.Many2one("hr.resignation", string="รักษาการจากใบลาออก", copy=False,
+                                               readonly=True, groups="hr.group_hr_user")
     az_ojt_ids = fields.One2many("hr.ojt.evaluation", "employee_id", groups="hr.group_hr_user")
     az_skillmap_ids = fields.One2many("hr.skillmap.evaluation", "employee_id", groups="hr.group_hr_user")
     az_ojt_count = fields.Integer(compute="_compute_az_form_counts", groups="hr.group_hr_user")
