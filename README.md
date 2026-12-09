@@ -15,6 +15,7 @@
 | `custom_asset_prepaid_account` | เปิดให้เลือกบัญชีประเภท Prepayments (ค่าใช้จ่ายจ่ายล่วงหน้า เช่น 152103) ในช่อง Fixed Asset Account / Depreciation Account ของฟอร์มสินทรัพย์ — เดิม Odoo ล็อก domain ไว้แค่ asset_fixed/non_current/current |
 | `custom_asset_report_class` | เพิ่มตัวเลือก "จัดกลุ่มตามคลาส" (ฟิลด์ Class → Analytic Account) + คอลัมน์ Analytic Distribution ในรายงาน Depreciation Schedule |
 | `custom_asset_report_code` | เพิ่มคอลัมน์ Asset Code (ฟิลด์ Studio) เป็นคอลัมน์แรกในรายงาน Depreciation Schedule |
+| `custom_asset_sell_receipt` | หน้าขายทรัพย์สิน (Modify Depreciation > ขาย) ช่อง Customer Invoice เลือกใบเสร็จขาย CT (Sales Receipt) ได้ด้วย — เดิม Odoo กรองแค่ Customer Invoice; ขายหลายตัวในใบ CT เดียวได้โดยเลือกบรรทัดของแต่ละตัว |
 | `custom_billing_note` | ระบบใบวางบิลลูกค้า (Billing Note) + รายงาน PDF |
 | `custom_ar_due_forecast` | รายงานคาดรับเงินลูกหนี้รายวัน เมนู Accounting › Customers: หน้าจอแบบ P&L (เลือกเดือน, คลิกตัวเลขดูใบ) + PDF + Excel แบบฟอร์มบัญชี — ลูกค้า × วันครบกำหนด + ค้างยกมา + รับแล้ว/คงค้าง, แถวลูกค้าเงินสด = ยอดรับจริงจากใบเสร็จ CT/SR — v1.9: หัก ณ ที่จ่ายตามติ๊กลูกค้า/เฉพาะค่าบริการ (สูตรเดียวกับใบแจ้งหนี้) + รวมใบแจ้งหนี้จาก SO ที่ยังไม่ออก IV |
 | `custom_invoice_notice` | ใบแจ้งหนี้ (ไม่ใช่ใบกำกับภาษี) แบบ B: พิมพ์จากใบสั่งขาย (SO) ก่อนออก IV — วันที่/วันครบกำหนดใบแจ้งหนี้, หัก ณ ที่จ่ายเฉพาะค่าบริการตามที่ติ๊กไว้ที่ลูกค้า, บัญชีธนาคารรับโอน; ลูกค้าจ่ายแล้วค่อยออก IV ลงวันรับเงิน; ปุ่มพิมพ์บน IV เก่าสำหรับช่วงเปลี่ยนผ่าน |
