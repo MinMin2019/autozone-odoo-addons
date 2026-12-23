@@ -30,6 +30,20 @@
             </xpath>
             <field name="date" position="after">
                 <field name="import_ref" optional="hide"/>
+                <field name="import_date_from" optional="hide"/>
+                <field name="import_date_to" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_az_stock_count_form_igarage" model="ir.ui.view">
+        <field name="name">az.stock.count.form.igarage</field>
+        <field name="model">az.stock.count</field>
+        <field name="inherit_id" ref="custom_stock_count.view_az_stock_count_form"/>
+        <field name="arch" type="xml">
+            <field name="snapshot_date" position="after">
+                <field name="skip_igarage_check" groups="stock.group_stock_manager"
+                       readonly="state in ('closed', 'done', 'cancel')"/>
             </field>
         </field>
     </record>

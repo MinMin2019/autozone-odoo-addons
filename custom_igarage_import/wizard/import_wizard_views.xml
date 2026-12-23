@@ -11,13 +11,19 @@
                     <field name="date_from" invisible="mode != 'transfer'" required="mode == 'transfer'"/>
                     <field name="date_to" invisible="mode != 'transfer'" required="mode == 'transfer'"/>
                     <field name="month" invisible="mode == 'transfer'" required="mode != 'transfer'" placeholder="2026-11"/>
+                    <field name="cutoff_at" invisible="mode == 'transfer'" placeholder="เว้นว่าง = ถึงสิ้นเดือน / ถึงตอนนี้"/>
                     <field name="warehouse_ids" widget="many2many_tags" invisible="mode == 'cons_autopart'"/>
                     <field name="min_date"/>
                 </group>
                 <div class="alert alert-info" role="alert" invisible="state == 'done'">
                     ระบบจะสร้างเป็น <b>ดราฟ</b> เท่านั้น ให้คลังตรวจแล้วกดยืนยันเอง —
-                    ใบโอน 1 ใบต่อ 1 DO (ใช้จำนวนส่ง ข้าม DO ที่ยกเลิก/รออนุมัติ และ DO ที่ดึงแล้ว) ;
-                    ใบเบิก 1 ใบต่อสาขาต่อเดือน (ดึงเดือนเดียวกันซ้ำไม่ได้)
+                    ใบโอน 1 ใบต่อ 1 DO (ใช้จำนวนส่ง ข้าม DO ที่ยกเลิก/รออนุมัติ; DO ที่ดึงแล้วและใบยังเป็นร่าง จะอัปเดตตาม DO ล่าสุด) ;
+                    ใบเบิก: ดึงต่อจากช่วงที่ยืนยันแล้วเสมอ ไม่ซ้ำ (ร่างเดิมถูกแทนที่ด้วยยอดล่าสุด)
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="state == 'done' or mode == 'transfer'">
+                    <b>วันนับสต็อก:</b> ใส่ "ตัดยอดถึง" = เวลาเริ่มนับ แล้วกดยืนยันใบเบิกก่อนกดปรับปรุงสต็อกในใบนับ
+                    — สิ้นเดือนกดดึงอีกครั้ง (เว้นว่าง) ระบบดึงเฉพาะช่วงหลังนับให้เอง.
+                    AutoPart (ATP) เก็บแค่วันที่: ใส่เวลา = รวมทั้งวันนั้น, ใส่ 00:00 = ถึงสิ้นวันก่อนหน้า
                 </div>
                 <field name="result_html" invisible="state != 'done'" nolabel="1"/>
                 <footer>
