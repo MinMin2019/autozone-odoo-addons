@@ -11,3 +11,5 @@ access_hr_loan_report_payroll,hr.employee.loan.report payroll,model_hr_employee_
 access_hr_loan_report_account,hr.employee.loan.report account,model_hr_employee_loan_report,account.group_account_invoice,1,1,1,1
 access_hr_loan_report_wizard_payroll,loan.report.wizard payroll,model_hr_employee_loan_report_wizard,hr_payroll.group_hr_payroll_user,1,1,1,1
 access_hr_loan_report_wizard_account,loan.report.wizard account,model_hr_employee_loan_report_wizard,account.group_account_invoice,1,1,1,1
+access_hr_loan_reschedule_wizard_payroll,loan.reschedule.wizard payroll,model_hr_employee_loan_reschedule_wizard,hr_payroll.group_hr_payroll_user,1,1,1,1
+access_hr_loan_reschedule_wizard_account,loan.reschedule.wizard account,model_hr_employee_loan_reschedule_wizard,account.group_account_invoice,1,1,1,1

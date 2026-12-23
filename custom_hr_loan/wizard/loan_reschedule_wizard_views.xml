@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hr_employee_loan_reschedule_wizard_form" model="ir.ui.view">
+        <field name="name">hr.employee.loan.reschedule.wizard.form</field>
+        <field name="model">hr.employee.loan.reschedule.wizard</field>
+        <field name="arch" type="xml">
+            <form string="ปรับยอดผ่อน">
+                <div class="alert alert-info" role="alert">
+                    ระบบจะลบงวดที่ยังรอหักทั้งหมด แล้วสร้างงวดใหม่จากเงินต้นที่ยังไม่ได้ตัด
+                    งวดที่หักแล้ว / ชำระเองแล้ว / ค้างอยู่ในสลิป จะไม่ถูกแตะ
+                </div>
+                <group>
+                    <group string="ปัจจุบัน">
+                        <field name="loan_id"/>
+                        <field name="old_installment"/>
+                        <field name="open_count"/>
+                        <field name="balance" class="fw-bold"/>
+                        <field name="currency_id" invisible="1"/>
+                    </group>
+                    <group string="ยอดผ่อนใหม่">
+                        <field name="new_installment"/>
+                        <field name="date_first_due"/>
+                        <field name="reason" placeholder="เช่น พนักงานขอผ่อนเร็วขึ้น"/>
+                        <field name="new_count"/>
+                        <field name="new_last_due"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_apply" string="ปรับยอดผ่อน" type="object"
+                            class="btn-primary"/>
+                    <button string="ยกเลิก" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

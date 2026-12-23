@@ -16,6 +16,11 @@
                             confirm="ยืนยันยกเลิกเงินกู้รายการนี้?"/>
                     <button name="action_draft" string="ดึงกลับเป็นร่าง" type="object"
                             invisible="state not in ('running', 'cancel')"/>
+                    <button name="action_reschedule_wizard" string="ปรับยอดผ่อน" type="object"
+                            invisible="state != 'running'"/>
+                    <button name="action_reopen" string="เปิดสัญญาอีกครั้ง" type="object"
+                            invisible="state != 'done'"
+                            confirm="เปิดสัญญาที่ปิดยอดแล้วให้กลับมาเป็น 'กำลังผ่อน' เพื่อแก้งวด? (บันทึกประวัติไว้ในสัญญา)"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,running,done"/>
                 </header>
@@ -57,7 +62,7 @@
                     </group>
                     <notebook invisible="state == 'draft'">
                         <page string="ตารางงวดผ่อน" name="installments">
-                            <field name="line_ids">
+                            <field name="line_ids" readonly="state == 'done'">
                                 <list editable="bottom"
                                       decoration-success="state in ('paid', 'paid_manual')"
                                       decoration-info="state == 'in_slip'">

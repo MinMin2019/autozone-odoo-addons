@@ -143,28 +143,66 @@ class HrEmployeeLoan(models.Model):
             if loan.state != 'draft':
                 raise UserError(_("อนุมัติได้เฉพาะเงินกู้สถานะร่าง"))
             loan.line_ids.unlink()
-            currency = loan.currency_id
-            monthly_rate = loan.interest_rate / 100.0 / 12.0
-            n = math.ceil(loan.principal_amount / loan.installment_amount)
-            lines = []
-            remaining = loan.principal_amount
-            for i in range(n):
-                amount = currency.round(min(loan.installment_amount, remaining))
-                if monthly_rate:
-                    base = loan.principal_amount if loan.interest_method == 'flat' else remaining
-                    interest = currency.round(base * monthly_rate)
-                else:
-                    interest = 0.0
-                lines.append({
-                    'loan_id': loan.id,
-                    'number': i + 1,
-                    'date_due': loan.date_first_due + relativedelta(months=i),
-                    'amount': amount,
-                    'amount_interest': interest,
-                })
-                remaining -= amount
-            self.env['hr.employee.loan.line'].create(lines)
+            self.env['hr.employee.loan.line'].create(loan._build_schedule(
+                loan.principal_amount, loan.installment_amount, loan.date_first_due, 1))
             loan.state = 'running'
+        return True
+
+    def _build_schedule(self, balance, installment, first_due, first_number):
+        """ค่า create ของงวดผ่อน: ตัดเงินต้น balance งวดละ installment เริ่มเดือน first_due
+        งวดสุดท้าย = เศษที่เหลือ; ใช้ทั้งตอนอนุมัติและตอนปรับยอดผ่อน
+
+        ดอกเบี้ย: flat คิดจากเงินต้นเต็มของสัญญาทุกงวด / effective คิดจากเงินต้นคงเหลือ ณ ต้นงวด
+        อัตราต่อเดือน = อัตราต่อปี / 12
+        """
+        self.ensure_one()
+        currency = self.currency_id
+        monthly_rate = self.interest_rate / 100.0 / 12.0
+        lines = []
+        remaining = balance
+        i = 0
+        while currency.compare_amounts(remaining, 0) > 0:
+            amount = currency.round(min(installment, remaining))
+            if monthly_rate:
+                base = self.principal_amount if self.interest_method == 'flat' else remaining
+                interest = currency.round(base * monthly_rate)
+            else:
+                interest = 0.0
+            lines.append({
+                'loan_id': self.id,
+                'number': first_number + i,
+                'date_due': first_due + relativedelta(months=i),
+                'amount': amount,
+                'amount_interest': interest,
+            })
+            remaining = currency.round(remaining - amount)
+            i += 1
+        return lines
+
+    def action_reschedule_wizard(self):
+        """ปุ่ม 'ปรับยอดผ่อน' — เปิด wizard คำนวณงวดที่ยังไม่หักใหม่ตามยอดผ่อนใหม่"""
+        self.ensure_one()
+        if self.state != 'running':
+            raise UserError(_("ปรับยอดผ่อนได้เฉพาะเงินกู้ที่กำลังผ่อน"))
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('ปรับยอดผ่อน'),
+            'res_model': 'hr.employee.loan.reschedule.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_loan_id': self.id},
+        }
+
+    def action_reopen(self):
+        """ปุ่ม 'เปิดสัญญาอีกครั้ง' — ปิดยอดแล้ว → กำลังผ่อน (ใช้ตอนปิดผิด/บันทึกงวดผิด)
+        หลังเปิดแล้วแก้งวดได้ตามปกติ แล้วค่อยกดปิดยอดใหม่"""
+        for loan in self:
+            if loan.state != 'done':
+                raise UserError(_("เปิดสัญญาอีกครั้งได้เฉพาะเงินกู้ที่ปิดยอดแล้ว"))
+            loan.state = 'running'
+            loan.message_post(body=_(
+                "เปิดสัญญาอีกครั้ง (จากปิดยอดแล้ว → กำลังผ่อน) โดย %s — "
+                "แก้งวดเสร็จแล้วกดปิดยอดใหม่") % self.env.user.name)
         return True
 
     def action_done(self):
@@ -294,12 +332,28 @@ class HrEmployeeLoanLine(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        self._check_loan_not_done(self.env['hr.employee.loan'].browse(
+            {vals['loan_id'] for vals in vals_list if vals.get('loan_id')}))
         for vals in vals_list:
             if vals.get('manual_paid') and not vals.get('date_paid'):
                 vals['date_paid'] = fields.Date.context_today(self)
         return super().create(vals_list)
 
+    # ฟิลด์ที่ห้ามแก้เมื่อสัญญาปิดยอดแล้ว (ต้องกด 'เปิดสัญญาอีกครั้ง' ก่อน)
+    # ไม่รวม manual_note / ฟิลด์ผูกสลิป เพราะระบบ payroll อาจเขียนเองได้
+    _LOCKED_WHEN_DONE = ('amount', 'amount_interest', 'date_due', 'manual_paid', 'date_paid')
+
+    def _check_loan_not_done(self, loans):
+        done = loans.filtered(lambda l: l.state == 'done')
+        if done:
+            raise UserError(_(
+                "เงินกู้ %s ปิดยอดแล้ว แก้งวดไม่ได้\n"
+                "ถ้าต้องแก้จริง ให้กดปุ่ม 'เปิดสัญญาอีกครั้ง' ที่หัวสัญญาก่อน"
+            ) % ", ".join(done.mapped('name')))
+
     def write(self, vals):
+        if any(f in vals for f in self._LOCKED_WHEN_DONE):
+            self._check_loan_not_done(self.loan_id)
         if 'manual_paid' in vals and not vals['manual_paid']:
             vals['date_paid'] = False
         res = super().write(vals)
