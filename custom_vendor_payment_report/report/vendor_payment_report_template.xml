@@ -145,6 +145,20 @@
                                                 </div>
                                                 <div t-if="o.partner_id.vat">เลขผู้เสียภาษี: <span
                                                         t-esc="o.partner_id.vat" /></div>
+                                                <!-- วิธีการชำระเงิน = บัญชีธนาคารผู้รับเงิน (Recipient Bank)
+                                                     จากบิลใน PR แบบเดียวกับใบสำคัญการตั้งหนี้
+                                                     (thai_accounting_vouchers) ถ้าบิลใช้คนละบัญชี แสดงทุกบัญชี
+                                                     ใช้เฉพาะบิล (in_invoice): ใบลดหนี้ (in_refund) Odoo เติมบัญชีธนาคาร
+                                                     ของบริษัทเราเอง (เงินคืนเข้าเรา) จึงไม่นับ + กันบัญชีบริษัทอีกชั้น -->
+                                                <t t-set="pay_banks"
+                                                    t-value="o.bill_ids.filtered(lambda b: b.move_type == 'in_invoice').sorted(key=lambda b: (str(b.invoice_date or ''), b.name or '')).mapped('partner_bank_id').filtered(lambda pb: pb.partner_id != o.company_id.partner_id)" />
+                                                <div style="margin-top: 4px;">
+                                                    <span style="font-weight: bold;">วิธีการชำระเงิน :</span>
+                                                    <t t-foreach="pay_banks" t-as="pb">
+                                                        <t t-esc="pb.bank_id.name or 'ไม่ระบุธนาคาร'" />
+                                                        #<t t-esc="pb.acc_number" /><t t-if="not pb_last">, </t>
+                                                    </t>
+                                                </div>
                                             </td>
                                             <td
                                                 style="width: 40%; vertical-align: top; padding: 0;">
